@@ -1,0 +1,115 @@
+flowchart LR
+    %% =========================================================
+    %% Management panel
+    %% =========================================================
+    PU["Management panel"]
+ 
+    %% =========================================================
+    %% Agent
+    %% =========================================================
+    subgraph AGENT["Agent"]
+        API["Cluster Storage API"]
+ 
+        subgraph INFO["Information retrieval"]
+            LIST["Clusters containing<br/>the node"]
+            CLUSTER["Information about<br/>a specific cluster"]
+            CONFIG["Cluster<br/>configuration"]
+            NODES["Cluster node<br/>information"]
+            STATS["Cluster<br/>statistics"]
+        end
+ 
+        subgraph CONTROL["Cluster management"]
+            REMOVE["Remove node<br/>from cluster"]
+            FSTAB["Modify fstab"]
+            UNMOUNT["Unmount<br/>service directories"]
+            PASSWORD["Change cluster<br/>password"]
+            HA["High availability<br/>settings"]
+        end
+    end
+ 
+    %% =========================================================
+    %% Node mechanisms
+    %% =========================================================
+    subgraph NODE["Node"]
+        FS["Node file system<br/>service directories<br/>configuration / fstab"]
+ 
+        VCLI["storage CLI"]
+ 
+        HASVC["HA service"]
+    end
+ 
+    %% =========================================================
+    %% PU -> API
+    %% =========================================================
+    PU -->|"API calls"| API
+ 
+    %% API -> operations
+    API --> LIST
+    API --> CLUSTER
+    API --> CONFIG
+    API --> NODES
+    API --> STATS
+ 
+    API --> REMOVE
+    API --> FSTAB
+    API --> UNMOUNT
+    API --> PASSWORD
+    API --> HA
+ 
+    %% =========================================================
+    %% Information operations
+    %% =========================================================
+    LIST -->|"read"| FS
+    LIST -->|"retrieve information"| VCLI
+ 
+    CLUSTER -->|"read"| FS
+    CLUSTER -->|"query"| VCLI
+ 
+    CONFIG -->|"read"| FS
+    CONFIG -->|"query"| VCLI
+ 
+    NODES -->|"query"| VCLI
+     
+    STATS -->|"statistics"| VCLI
+     
+    %% =========================================================
+    %% Control operations
+    %% =========================================================
+    REMOVE -->|"unmount and remove<br/>service directories"| FS
+    REMOVE -->|"cluster operations"| VCLI
+ 
+    FSTAB -->|"modify"| FS
+ 
+    UNMOUNT -->|"umount"| FS
+    UNMOUNT -->|"cluster operations"| VCLI
+ 
+    PASSWORD -->|"change credentials"| VCLI
+    PASSWORD -->|"update configuration"| FS
+ 
+    HA -->|"configure settings"| HASVC
+    HA -->|"configure settings"| VCLI
+    HA -->|"save configuration"| FS
+ 
+    %% =========================================================
+    %% Styles
+    %% =========================================================
+    classDef pu fill:#4F81BD,stroke:#1F4E79,color:#fff,stroke-width:2px
+    classDef api fill:#7030A0,stroke:#4B2070,color:#fff,stroke-width:2px
+    classDef info fill:#D9EAF7,stroke:#4F81BD,color:#1F2937,stroke-width:1.5px
+    classDef control fill:#FCE4D6,stroke:#C55A11,color:#1F2937,stroke-width:1.5px
+    classDef fs fill:#E2F0D9,stroke:#70AD47,color:#1F2937,stroke-width:2px
+    classDef cli fill:#FFF2CC,stroke:#BF9000,color:#1F2937,stroke-width:2px
+    classDef hasvc fill:#E4DFEC,stroke:#8064A2,color:#1F2937,stroke-width:2px
+ 
+    class PU pu
+    class API api
+    class LIST,CLUSTER,CONFIG,NODES,STATS info
+    class REMOVE,FSTAB,UNMOUNT,PASSWORD,HA control
+    class FS fs
+    class VCLI cli
+    class HASVC hasvc
+ 
+    style AGENT fill:#F3EAF7,stroke:#7030A0,stroke-width:2px
+    style INFO fill:#EDF5FC,stroke:#4F81BD,stroke-width:1px
+    style CONTROL fill:#FFF4EC,stroke:#C55A11,stroke-width:1px
+    style NODE fill:#F4F8F1,stroke:#70AD47,stroke-width:2px

@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import mermaid from 'mermaid'
-import { isTopDownFlowchart, renderMermaid } from '../src/mermaid/config'
+import { flowchartDirection, isTopDownFlowchart, renderMermaid } from '../src/mermaid/config'
 
 const fixturesDirectory = join(process.cwd(), 'tests/fixtures/flowchart')
 const fixtureFiles = (await readdir(fixturesDirectory))
@@ -48,6 +48,9 @@ describe('flowchart SVG regressions', () => {
     expect(isTopDownFlowchart('graph TB\n A --> B')).toBe(true)
     expect(isTopDownFlowchart('flowchart LR\n A --> B')).toBe(false)
     expect(isTopDownFlowchart('sequenceDiagram\n A->>B: hello')).toBe(false)
+    expect(flowchartDirection('%% comment\nflowchart LR\n A --> B')).toBe('horizontal')
+    expect(flowchartDirection('graph TB\n A --> B')).toBe('vertical')
+    expect(flowchartDirection('sequenceDiagram\n A->>B: hello')).toBeNull()
   })
 
   it.each(fixtureFiles)('matches the approved SVG for flowcharts/%s', async (fixtureFile) => {
@@ -69,5 +72,20 @@ describe('flowchart SVG regressions', () => {
       expect(decision.querySelector('rect')).not.toBeNull()
     })
     expect(documentSvg.querySelector('style')?.textContent).toContain('stroke-dasharray:3 3')
+  })
+
+  it('lays out LR flowcharts in all three vertical alignments without dropping edges', async () => {
+    const source = await readFile(join(fixturesDirectory, 'test_flowchart7.mmd'), 'utf8')
+    const results = []
+    for (const alignment of ['top', 'center', 'bottom'] as const) {
+      const { svg } = await renderMermaid(`mermaid-test-lr-${alignment}`, source, 'neutral', alignment)
+      const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+      const node = doc.querySelector('g.node[id*="-flowchart-PU-"]')
+      const coordinates = node?.getAttribute('transform')?.match(/-?[\d.]+/g)?.map(Number)
+      expect(coordinates).toHaveLength(2)
+      results.push({ y: coordinates![1], edges: doc.querySelectorAll('path[data-id]').length })
+    }
+    expect(results.map(({ edges }) => edges)).toEqual([29, 29, 29])
+    expect(results[0].y).toBeLessThan(results[2].y)
   })
 })

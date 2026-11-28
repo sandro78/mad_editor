@@ -58,3 +58,6 @@ export const TestFlowchart5Right: Story = fixtureStory(5, 'right')
 export const TestFlowchart6: Story = { ...fixtureStory(6, 'center'), name: 'Test Flowchart 6 Center' }
 export const TestFlowchart6Left: Story = fixtureStory(6, 'left')
 export const TestFlowchart6Right: Story = fixtureStory(6, 'right')
+export const TestFlowchart7: Story = { ...fixtureStory(7, 'center'), name: 'Test Flowchart 7 Center' }
+export const TestFlowchart7Top: Story = fixtureStory(7, 'top')
+export const TestFlowchart7Bottom: Story = fixtureStory(7, 'bottom')

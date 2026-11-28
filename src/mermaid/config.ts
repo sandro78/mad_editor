@@ -41,11 +41,16 @@ const elkLayoutsWithoutAmdConflict = elkLayouts.map((layout) => ({
 mermaid.registerLayoutLoaders(elkLayoutsWithoutAmdConflict)
 
 export type MermaidTheme = 'dark' | 'default' | 'forest' | 'neutral'
-export type FlowAlignment = 'left' | 'center' | 'right'
+export type FlowAlignment = 'left' | 'center' | 'right' | 'top' | 'bottom'
+
+export function flowchartDirection(source: string): 'vertical' | 'horizontal' | null {
+  const withoutComments = source.replace(/^\s*%%[^\n]*$/gm, '')
+  const direction = withoutComments.match(/^\s*(?:---[\s\S]*?---\s*)?(?:graph|flowchart)\s+(TB|TD|LR)\b/i)?.[1].toUpperCase()
+  return direction === 'LR' ? 'horizontal' : direction ? 'vertical' : null
+}
 
 export function isTopDownFlowchart(source: string) {
-  const withoutComments = source.replace(/^\s*%%[^\n]*$/gm, '')
-  return /^\s*(?:---[\s\S]*?---\s*)?(?:graph|flowchart)\s+(?:TB|TD)\b/i.test(withoutComments)
+  return flowchartDirection(source) === 'vertical'
 }
 
 const documentThemeCss = `
@@ -77,9 +82,8 @@ export function configureMermaid(theme: MermaidTheme, alignment: FlowAlignment =
       // minimises crossings instead of coalescing unrelated routes.
       mergeEdges: false,
       nodePlacementStrategy: alignment === 'center' ? 'NETWORK_SIMPLEX' : 'BRANDES_KOEPF',
-      // ELK's horizontal alignment names describe its internal traversal;
-      // for a top-down graph RIGHTUP places shared targets on the left.
-      nodePlacementAlignment: alignment === 'left' ? 'RIGHTUP' : alignment === 'right' ? 'LEFTUP' : 'BALANCED',
+      // ELK's traversal directions depend on the graph orientation.
+      nodePlacementAlignment: alignment === 'left' ? 'RIGHTUP' : alignment === 'right' || alignment === 'bottom' ? 'LEFTUP' : alignment === 'top' ? 'RIGHTDOWN' : 'BALANCED',
       considerModelOrder: 'NONE',
     },
     flowchart: { defaultRenderer: 'elk', curve: 'rounded', nodeSpacing: 60, rankSpacing: 80, padding: 20, wrappingWidth: 300 },
@@ -87,7 +91,10 @@ export function configureMermaid(theme: MermaidTheme, alignment: FlowAlignment =
 }
 
 export async function renderMermaid(id: string, source: string, theme: MermaidTheme, alignment: FlowAlignment = 'center') {
-  configureMermaid(theme, isTopDownFlowchart(source) ? alignment : 'center')
+  const direction = flowchartDirection(source)
+  const applicable = alignment === 'center' || (direction === 'vertical' && (alignment === 'left' || alignment === 'right'))
+    || (direction === 'horizontal' && (alignment === 'top' || alignment === 'bottom'))
+  configureMermaid(theme, applicable ? alignment : 'center')
   const result = await mermaid.render(id, source)
   return result
 }
