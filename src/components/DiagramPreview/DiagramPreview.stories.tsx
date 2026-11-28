@@ -29,3 +29,4 @@ export const TestFlowchart1: Story = { args: { title: 'test_flowchart1.mmd', sou
 export const TestFlowchart2: Story = { args: { title: 'test_flowchart2.mmd', source: entries.find((entry) => entry.name === 'test_flowchart2.mmd')?.source ?? '' } }
 export const TestFlowchart3: Story = { args: { title: 'test_flowchart3.mmd', source: entries.find((entry) => entry.name === 'test_flowchart3.mmd')?.source ?? '' } }
 export const TestFlowchart4: Story = { args: { title: 'test_flowchart4.mmd', source: entries.find((entry) => entry.name === 'test_flowchart4.mmd')?.source ?? '' } }
+export const TestFlowchart5: Story = { args: { title: 'test_flowchart5.mmd', source: entries.find((entry) => entry.name === 'test_flowchart5.mmd')?.source ?? '' } }

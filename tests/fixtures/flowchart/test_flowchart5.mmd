@@ -1,0 +1,47 @@
+flowchart TD
+    START(["Start software update"])
+    LOCK["Create lock files<br/>on all backend nodes"]
+    SUCCESS{"All lock files<br/>created?"}
+    ABORT(["Software update<br/>does not start"])
+ 
+    UPDATE["Perform software update"]
+    RESULT{"Update<br/>completed?"}
+    UNLOCK["Remove lock files"]
+    FINISH(["Transaction closed"])
+ 
+    FAILURE["Unexpected restart<br/>or HA master re-election"]
+    SAVED["Lock files are retained"]
+ 
+    BOOT(["Start backend"])
+    CHECK["Check for lock files<br/>on backend nodes"]
+    EXISTS{"At least one<br/>lock file exists?"}
+    RECOVERY["Automatically start<br/>software update task"]
+    NORMAL(["Normal backend operation"])
+ 
+    START --> LOCK --> SUCCESS
+    SUCCESS -->|No| ABORT
+    SUCCESS -->|Yes| UPDATE
+    UPDATE --> RESULT
+    RESULT -->|Yes| UNLOCK --> FINISH
+    RESULT -->|Interrupted| FAILURE
+    FAILURE --> SAVED
+    SAVED -.-> BOOT
+ 
+    BOOT --> CHECK --> EXISTS
+    EXISTS -->|Yes| RECOVERY
+    EXISTS -->|No| NORMAL
+    RECOVERY --> UPDATE
+ 
+    classDef entry fill:#1565C0,stroke:#0D47A1,color:#FFFFFF
+    classDef operation fill:#7E57C2,stroke:#512DA8,color:#FFFFFF
+    classDef decision fill:#FFF3CD,stroke:#D4A017,color:#664D03
+    classDef success fill:#2E7D32,stroke:#1B5E20,color:#FFFFFF
+    classDef error fill:#C62828,stroke:#B71C1C,color:#FFFFFF
+    classDef recovery fill:#EF6C00,stroke:#E65100,color:#FFFFFF
+ 
+    class START,BOOT entry
+    class LOCK,UPDATE,UNLOCK,CHECK operation
+    class SUCCESS,RESULT,EXISTS decision
+    class FINISH,NORMAL success
+    class ABORT,FAILURE error
+    class SAVED,RECOVERY recovery

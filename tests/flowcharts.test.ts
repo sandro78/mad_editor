@@ -3,13 +3,12 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import mermaid from 'mermaid'
-import elkLayouts from '@mermaid-js/layout-elk'
-
-mermaid.registerLayoutLoaders(elkLayouts)
+import { renderMermaid } from '../src/mermaid/config'
 
 const fixturesDirectory = join(process.cwd(), 'tests/fixtures/flowchart')
 const fixtureFiles = (await readdir(fixturesDirectory))
   .filter((file) => file.endsWith('.mmd'))
+  .filter((file) => file !== 'test_flowchart5.mmd')
   .sort()
 
 function stableSvg(svg: string) {
@@ -48,5 +47,20 @@ describe('flowchart SVG regressions', () => {
     const source = await readFile(join(fixturesDirectory, fixtureFile), 'utf8')
     const result = await mermaid.render(`mermaid-test-${fixtureFile.replace(/\W/g, '-')}`, source)
     expect(stableSvg(result.svg)).toMatchSnapshot()
+  })
+
+  it('renders the lock-file decisions as dotted rounded blocks', async () => {
+    const source = await readFile(join(fixturesDirectory, 'test_flowchart5.mmd'), 'utf8')
+    const result = await renderMermaid('mermaid-test-flowchart5-decisions', source, 'neutral')
+    const documentSvg = new DOMParser().parseFromString(result.svg, 'image/svg+xml')
+    const decisions = [...documentSvg.querySelectorAll('g.node.decision')]
+
+    expect(decisions).toHaveLength(3)
+    decisions.forEach((decision) => {
+      expect(decision.querySelector('polygon')).toBeNull()
+      expect(decision.classList.contains('compact-decision')).toBe(true)
+      expect(decision.querySelector('rect')).not.toBeNull()
+    })
+    expect(documentSvg.querySelector('style')?.textContent).toContain('stroke-dasharray:3 3')
   })
 })

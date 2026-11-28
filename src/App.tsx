@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import Editor from '@monaco-editor/react'
+import Editor, { loader } from '@monaco-editor/react'
+import * as monaco from 'monaco-editor/editor/editor.api.js'
+import 'monaco-editor/languages/definitions/markdown/register.js'
+import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker'
 import { download } from './lib/download'
 import { type MermaidTheme } from './mermaid/config'
 import { blockPosition, moveBlock } from './mermaid/elements/blocks'
@@ -8,6 +11,9 @@ import { edgeId, flowchartRelation } from './mermaid/elements/arrows'
 import { starterDiagram, templates } from './diagram/templates'
 import { MermaidDiagram } from './components/MermaidDiagram/MermaidDiagram'
 import packageJson from '../package.json'
+
+globalThis.MonacoEnvironment = { getWorker: () => new EditorWorker() }
+loader.config({ monaco })
 
 /** Gives a multi-branch flow a document-like, left-anchored fan-out. */
 export function normalizeFanOut(svg: string) {

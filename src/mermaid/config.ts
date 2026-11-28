@@ -25,6 +25,13 @@ const elkLayoutsWithoutAmdConflict = elkLayouts.map((layout) => ({
     return {
       ...algorithm,
       render: async (...args: Parameters<typeof algorithm.render>) => {
+        const [layoutData] = args
+        for (const node of layoutData.nodes) {
+          if (!node.isGroup && ['diamond', 'question'].includes(node.shape ?? '') && /(?:^|\s)decision(?:\s|$)/.test(node.cssClasses ?? '')) {
+            node.shape = 'rounded'
+            node.cssClasses = `${node.cssClasses ?? ''} compact-decision`
+          }
+        }
         return withoutAmdDefine(() => algorithm.render(...args))
       },
     }
@@ -37,6 +44,7 @@ export type MermaidTheme = 'dark' | 'default' | 'forest' | 'neutral'
 
 const documentThemeCss = `
   .node rect, .node polygon, .node path { rx: 20px; ry: 20px; }
+  .node.compact-decision > rect { stroke-dasharray: 3 3; stroke-linecap: round; }
   .cluster rect { fill: #f6f6f6 !important; stroke: #dedede !important; stroke-width: 1px !important; }
   .cluster-label text { fill: #242424 !important; font-weight: 500; }
   .nodeLabel { font-weight: 600; }
@@ -52,7 +60,7 @@ export function configureMermaid(theme: MermaidTheme) {
     theme,
     securityLevel: 'strict',
     fontFamily: 'Arial, Helvetica, sans-serif',
-    themeCSS: theme === 'dark' ? undefined : documentThemeCss,
+    themeCSS: theme === 'dark' ? '.node.compact-decision > rect { stroke-dasharray: 3 3; stroke-linecap: round; }' : documentThemeCss,
     themeVariables: theme === 'dark' ? undefined : {
       background: '#ffffff', clusterBkg: '#f6f6f6', clusterBorder: '#dedede', edgeLabelBackground: '#ffffff', lineColor: '#9a9a9a',
     },
@@ -72,5 +80,6 @@ export function configureMermaid(theme: MermaidTheme) {
 
 export async function renderMermaid(id: string, source: string, theme: MermaidTheme) {
   configureMermaid(theme)
-  return mermaid.render(id, source)
+  const result = await mermaid.render(id, source)
+  return result
 }
