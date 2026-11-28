@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import mermaid from 'mermaid'
-import { renderMermaid } from '../src/mermaid/config'
+import { isTopDownFlowchart, renderMermaid } from '../src/mermaid/config'
 
 const fixturesDirectory = join(process.cwd(), 'tests/fixtures/flowchart')
 const fixtureFiles = (await readdir(fixturesDirectory))
@@ -43,6 +43,13 @@ beforeAll(() => {
 })
 
 describe('flowchart SVG regressions', () => {
+  it('enables alignment only for top-down flowcharts', () => {
+    expect(isTopDownFlowchart('%% comment\nflowchart TD\n A --> B')).toBe(true)
+    expect(isTopDownFlowchart('graph TB\n A --> B')).toBe(true)
+    expect(isTopDownFlowchart('flowchart LR\n A --> B')).toBe(false)
+    expect(isTopDownFlowchart('sequenceDiagram\n A->>B: hello')).toBe(false)
+  })
+
   it.each(fixtureFiles)('matches the approved SVG for flowcharts/%s', async (fixtureFile) => {
     const source = await readFile(join(fixturesDirectory, fixtureFile), 'utf8')
     const result = await mermaid.render(`mermaid-test-${fixtureFile.replace(/\W/g, '-')}`, source)

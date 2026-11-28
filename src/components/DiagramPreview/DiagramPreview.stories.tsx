@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { expect, waitFor } from 'storybook/test'
 import { DiagramPreview } from './DiagramPreview'
+import type { FlowAlignment } from '../../mermaid/config'
 
 const fixtures = import.meta.glob('../../../tests/fixtures/flowchart/*.mmd', {
   eager: true,
@@ -16,17 +18,43 @@ const meta = {
   component: DiagramPreview,
   parameters: {
     controls: { exclude: ['source'] },
-    creevey: {
-      delay: 1000, // Wait 1000ms after switching to the story
-    },
+  },
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready
+    await waitFor(() => {
+      const diagram = canvasElement.querySelector<HTMLElement>('.diagram-preview__svg')
+      expect(diagram?.querySelector('svg g.node')).toBeTruthy()
+      expect(canvasElement.querySelector('.rendering')).toBeNull()
+      expect(diagram?.style.width).toBeTruthy()
+      expect(diagram?.style.height).toBeTruthy()
+    }, { container: canvasElement, timeout: 30000 })
   },
 } satisfies Meta<typeof DiagramPreview>
 
 export default meta
 type Story = StoryObj<typeof meta>
 
-export const TestFlowchart1: Story = { args: { title: 'test_flowchart1.mmd', source: entries.find((entry) => entry.name === 'test_flowchart1.mmd')?.source ?? '' } }
-export const TestFlowchart2: Story = { args: { title: 'test_flowchart2.mmd', source: entries.find((entry) => entry.name === 'test_flowchart2.mmd')?.source ?? '' } }
-export const TestFlowchart3: Story = { args: { title: 'test_flowchart3.mmd', source: entries.find((entry) => entry.name === 'test_flowchart3.mmd')?.source ?? '' } }
-export const TestFlowchart4: Story = { args: { title: 'test_flowchart4.mmd', source: entries.find((entry) => entry.name === 'test_flowchart4.mmd')?.source ?? '' } }
-export const TestFlowchart5: Story = { args: { title: 'test_flowchart5.mmd', source: entries.find((entry) => entry.name === 'test_flowchart5.mmd')?.source ?? '' } }
+function fixtureStory(number: number, alignment: FlowAlignment): Story {
+  const name = `test_flowchart${number}.mmd`
+  const source = entries.find((entry) => entry.name === name)?.source ?? ''
+  return { args: { title: `${name} — ${alignment}`, source, alignment } }
+}
+
+export const TestFlowchart1: Story = { ...fixtureStory(1, 'center'), name: 'Test Flowchart 1 Center' }
+export const TestFlowchart1Left: Story = fixtureStory(1, 'left')
+export const TestFlowchart1Right: Story = fixtureStory(1, 'right')
+export const TestFlowchart2: Story = { ...fixtureStory(2, 'center'), name: 'Test Flowchart 2 Center' }
+export const TestFlowchart2Left: Story = fixtureStory(2, 'left')
+export const TestFlowchart2Right: Story = fixtureStory(2, 'right')
+export const TestFlowchart3: Story = { ...fixtureStory(3, 'center'), name: 'Test Flowchart 3 Center' }
+export const TestFlowchart3Left: Story = fixtureStory(3, 'left')
+export const TestFlowchart3Right: Story = fixtureStory(3, 'right')
+export const TestFlowchart4: Story = { ...fixtureStory(4, 'center'), name: 'Test Flowchart 4 Center' }
+export const TestFlowchart4Left: Story = fixtureStory(4, 'left')
+export const TestFlowchart4Right: Story = fixtureStory(4, 'right')
+export const TestFlowchart5: Story = { ...fixtureStory(5, 'center'), name: 'Test Flowchart 5 Center' }
+export const TestFlowchart5Left: Story = fixtureStory(5, 'left')
+export const TestFlowchart5Right: Story = fixtureStory(5, 'right')
+export const TestFlowchart6: Story = { ...fixtureStory(6, 'center'), name: 'Test Flowchart 6 Center' }
+export const TestFlowchart6Left: Story = fixtureStory(6, 'left')
+export const TestFlowchart6Right: Story = fixtureStory(6, 'right')

@@ -253,6 +253,12 @@ h2 {
     outline: 0;
 }
 
+.alignment-controls { display: flex; border: 1px solid #d9e0ea; border-radius: 7px; overflow: hidden; background: #fff; }
+.alignment-controls button { display: grid; place-items: center; width: 32px; height: 31px; padding: 6px; border: 0; background: transparent; color: #465268; cursor: pointer; }
+.alignment-controls button:hover { background: #edf2f7; }
+.alignment-controls button[aria-pressed="true"] { background: #e4edff; color: #245ac1; }
+.alignment-controls svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; }
+
 .zoom {
     gap: 0;
     overflow: hidden;

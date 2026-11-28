@@ -1,0 +1,63 @@
+flowchart TD
+    UI["Management panel"]
+ 
+    subgraph CLUSTER["Cluster"]
+        direction LR
+ 
+        subgraph N1["Node 1"]
+            direction TB
+            subgraph API1["Agent API"]
+                direction TB
+                INFO["Getting info<br/>about license"]
+                DECODE["Decipher / dump<br/>license"]
+                ACTIVATE["Activate<br/>license"]
+            end
+            CLI1["CLI storage"]
+            LIC1["License"]
+ 
+            INFO --> CLI1
+            DECODE --> CLI1
+            ACTIVATE --> CLI1
+            CLI1 --> LIC1
+        end
+ 
+        subgraph N2["Node 2"]
+            direction TB
+            API2["Agent API"]
+            CLI2["CLI storage"]
+            LIC2["License"]
+ 
+            API2 --> CLI2
+            CLI2 --> LIC2
+        end
+ 
+        subgraph NN["Node N"]
+            direction TB
+            APIN["Agent API"]
+            CLIN["CLI storage"]
+            LICN["License"]
+ 
+            APIN --> CLIN
+            CLIN --> LICN
+        end
+    end
+ 
+    UI --> API1
+    UI --> API2
+    UI --> APIN
+ 
+    classDef ui fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:2px
+    classDef api fill:#F3E8FF,stroke:#9333EA,color:#581C87,stroke-width:1.5px
+    classDef cli fill:#FEF3C7,stroke:#D97706,color:#78350F,stroke-width:2px
+    classDef license fill:#DCFCE7,stroke:#16A34A,color:#14532D,stroke-width:1.5px
+ 
+    class UI ui
+    class INFO,DECODE,ACTIVATE,API2,APIN api
+    class CLI1,CLI2,CLIN cli
+    class LIC1,LIC2,LICN license
+ 
+    style API1 fill:#FAF5FF,stroke:#C084FC,color:#581C87
+    style CLUSTER fill:#F8FAFC,stroke:#64748B,color:#334155,stroke-width:2px
+    style N1 fill:#F1F5F9,stroke:#94A3B8,color:#334155
+    style N2 fill:#F1F5F9,stroke:#94A3B8,color:#334155
+    style NN fill:#F1F5F9,stroke:#94A3B8,color:#334155

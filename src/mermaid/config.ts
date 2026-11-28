@@ -41,6 +41,12 @@ const elkLayoutsWithoutAmdConflict = elkLayouts.map((layout) => ({
 mermaid.registerLayoutLoaders(elkLayoutsWithoutAmdConflict)
 
 export type MermaidTheme = 'dark' | 'default' | 'forest' | 'neutral'
+export type FlowAlignment = 'left' | 'center' | 'right'
+
+export function isTopDownFlowchart(source: string) {
+  const withoutComments = source.replace(/^\s*%%[^\n]*$/gm, '')
+  return /^\s*(?:---[\s\S]*?---\s*)?(?:graph|flowchart)\s+(?:TB|TD)\b/i.test(withoutComments)
+}
 
 const documentThemeCss = `
   .node rect, .node polygon, .node path { rx: 20px; ry: 20px; }
@@ -54,7 +60,7 @@ const documentThemeCss = `
   .edgeLabel text { fill: #1765aa; font-weight: 700; }
 `
 
-export function configureMermaid(theme: MermaidTheme) {
+export function configureMermaid(theme: MermaidTheme, alignment: FlowAlignment = 'center') {
   mermaid.initialize({
     startOnLoad: false,
     theme,
@@ -70,16 +76,18 @@ export function configureMermaid(theme: MermaidTheme) {
       // Keep every relation visually distinct; the layered algorithm then
       // minimises crossings instead of coalescing unrelated routes.
       mergeEdges: false,
-      nodePlacementStrategy: 'NETWORK_SIMPLEX',
-      nodePlacementAlignment: 'BALANCED',
+      nodePlacementStrategy: alignment === 'center' ? 'NETWORK_SIMPLEX' : 'BRANDES_KOEPF',
+      // ELK's horizontal alignment names describe its internal traversal;
+      // for a top-down graph RIGHTUP places shared targets on the left.
+      nodePlacementAlignment: alignment === 'left' ? 'RIGHTUP' : alignment === 'right' ? 'LEFTUP' : 'BALANCED',
       considerModelOrder: 'NONE',
     },
     flowchart: { defaultRenderer: 'elk', curve: 'rounded', nodeSpacing: 60, rankSpacing: 80, padding: 20, wrappingWidth: 300 },
   })
 }
 
-export async function renderMermaid(id: string, source: string, theme: MermaidTheme) {
-  configureMermaid(theme)
+export async function renderMermaid(id: string, source: string, theme: MermaidTheme, alignment: FlowAlignment = 'center') {
+  configureMermaid(theme, isTopDownFlowchart(source) ? alignment : 'center')
   const result = await mermaid.render(id, source)
   return result
 }

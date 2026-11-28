@@ -4,7 +4,7 @@ import * as monaco from 'monaco-editor/editor/editor.api.js'
 import 'monaco-editor/languages/definitions/markdown/register.js'
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker'
 import { download } from './lib/download'
-import { type MermaidTheme } from './mermaid/config'
+import { isTopDownFlowchart, type MermaidTheme, type FlowAlignment } from './mermaid/config'
 import { blockPosition, moveBlock } from './mermaid/elements/blocks'
 import { cylinderSize, isCylinder } from './mermaid/elements/cylinders'
 import { edgeId, flowchartRelation } from './mermaid/elements/arrows'
@@ -340,6 +340,7 @@ export function normalizeFanOut(svg: string) {
 export default function App() {
   const [source, setSource] = useState(() => localStorage.getItem('mermaid-source') ?? starterDiagram)
   const [theme, setTheme] = useState<MermaidTheme>('neutral')
+  const [alignment, setAlignment] = useState<FlowAlignment>('center')
   const [zoom, setZoom] = useState(115)
   const [svg, setSvg] = useState('')
   const [exportError, setExportError] = useState('')
@@ -406,12 +407,15 @@ export default function App() {
         <div className="preview-header">
           <div><p className="eyebrow">PREVIEW</p><h2>Live diagram</h2></div>
           <div className="controls">
+            {isTopDownFlowchart(source) && <div className="alignment-controls" role="group" aria-label="Flowchart alignment">
+              {([['left', 'Align left', 'M3 4h16M3 9h10M3 14h16M3 19h10'], ['center', 'Align center', 'M3 4h16M6 9h10M3 14h16M6 19h10'], ['right', 'Align right', 'M3 4h16M9 9h10M3 14h16M9 19h10']] as const).map(([value, label, path]) => <button key={value} type="button" aria-label={label} title={label} aria-pressed={alignment === value} onClick={() => setAlignment(value)}><svg viewBox="0 0 22 22" aria-hidden="true"><path d={path} /></svg></button>)}
+            </div>}
             <select value={theme} onChange={(event) => setTheme(event.target.value as MermaidTheme)} aria-label="Diagram theme"><option value="neutral">Document</option><option value="default">Light</option><option value="forest">Forest</option><option value="dark">Dark</option></select>
             <div className="zoom"><button onClick={() => setZoom((value) => Math.max(50, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(300, value + 10))}>+</button></div>
           </div>
         </div>
         <div className="canvas" data-diagram-canvas aria-live="polite">
-          <MermaidDiagram source={source} theme={theme} zoom={zoom / 100} className="diagram" onSvgChange={handleSvgChange} />
+          <MermaidDiagram source={source} theme={theme} zoom={zoom / 100} alignment={alignment} className="diagram" onSvgChange={handleSvgChange} />
         </div>
         <div className="preview-footer"><span><b /> Auto-update enabled</span><span>{exportError || 'Mermaid 11'}</span></div>
       </section>
