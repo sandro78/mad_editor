@@ -338,6 +338,7 @@ export function normalizeFanOut(svg: string) {
 }
 
 export default function App() {
+  const [editorWidth, setEditorWidth] = useState(42)
   const [source, setSource] = useState(() => localStorage.getItem('mermaid-source') ?? starterDiagram)
   const [theme, setTheme] = useState<MermaidTheme>('neutral')
   const [alignment, setAlignment] = useState<FlowAlignment>('center')
@@ -397,15 +398,28 @@ export default function App() {
       </div>
     </header>
 
-    <section className="workspace">
-      <aside className="editor-panel">
+    <section className="workspace" style={{ gridTemplateColumns: `minmax(0, ${editorWidth}fr) 8px minmax(0, ${100 - editorWidth}fr)` }}>
+      <aside className="editor-panel" id="source-panel">
         <div className="panel-header"><div><p className="eyebrow">SOURCE</p><h1>Diagram</h1></div><span className="saved"><i />Saved</span></div>
         <div className="template-row">
           {Object.entries(templates).map(([label, value]) => <button key={label} onClick={() => setSource(value)}>{label}</button>)}
         </div>
-        <div className="editor-wrap"><Editor height="100%" defaultLanguage="markdown" value={source} onChange={(value) => setSource(value ?? '')} theme="vs-dark" options={{ minimap: { enabled: false }, fontSize: 14, lineHeight: 23, padding: { top: 18 }, scrollBeyondLastLine: false, wordWrap: 'on', automaticLayout: true }} /></div>
+        <div className="editor-wrap"><Editor height="100%" defaultLanguage="markdown" value={source} onChange={(value) => setSource(value ?? '')} theme="vs-dark" options={{ minimap: { enabled: false }, fontSize: 14, lineHeight: 23, padding: { top: 18 }, scrollBeyondLastLine: false, wordWrap: 'off', automaticLayout: true }} /></div>
         <footer className="editor-footer"><span>{charCount} characters</span><button onClick={exportSource}>Download .mmd</button></footer>
       </aside>
+
+      <div className="panel-resizer" role="separator" tabIndex={0} aria-label="Resize source panel" aria-controls="source-panel" aria-orientation="vertical" aria-valuemin={20} aria-valuemax={80} aria-valuenow={Math.round(editorWidth)}
+        onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId) }}
+        onPointerMove={(event) => {
+          if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+          const bounds = event.currentTarget.parentElement!.getBoundingClientRect()
+          setEditorWidth(Math.max(20, Math.min(80, (event.clientX - bounds.left) / bounds.width * 100)))
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+          event.preventDefault()
+          setEditorWidth((width) => Math.max(20, Math.min(80, width + (event.key === 'ArrowLeft' ? -2 : 2))))
+        }} />
 
       <section className="preview-panel">
         <div className="preview-header">

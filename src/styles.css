@@ -135,6 +135,18 @@ button {
     background: #101624;
 }
 
+.panel-resizer {
+    cursor: col-resize;
+    touch-action: none;
+    background: #252b3d;
+}
+
+.panel-resizer:hover,
+.panel-resizer:focus-visible {
+    background: #7062ea;
+    outline: none;
+}
+
 .panel-header,
 .preview-header {
     padding: 25px 29px 17px;
@@ -383,6 +395,7 @@ h2 {
 }
 
 @media (max-width: 780px) {
+    .panel-resizer { display: none; }
     .topbar {
         height: auto;
         min-height: 64px;
