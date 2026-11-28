@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import mermaid from 'mermaid'
-import { flowchartDirection, isTopDownFlowchart, renderMermaid } from '../src/mermaid/config'
+import { flowchartDirection, isFlowchart, isTopDownFlowchart, renderMermaid } from '../src/mermaid/config'
 
 const fixturesDirectory = join(process.cwd(), 'tests/fixtures/flowchart')
 const fixtureFiles = (await readdir(fixturesDirectory))
@@ -51,6 +51,10 @@ describe('flowchart SVG regressions', () => {
     expect(flowchartDirection('%% comment\nflowchart LR\n A --> B')).toBe('horizontal')
     expect(flowchartDirection('graph TB\n A --> B')).toBe('vertical')
     expect(flowchartDirection('sequenceDiagram\n A->>B: hello')).toBeNull()
+    expect(isFlowchart('flowchart RL\n A --> B')).toBe(true)
+    expect(isFlowchart('graph BT\n A --> B')).toBe(true)
+    expect(isFlowchart('flowchart\n A --> B')).toBe(true)
+    expect(isFlowchart('sequenceDiagram\n A->>B: hello')).toBe(false)
   })
 
   it.each(fixtureFiles)('matches the approved SVG for flowcharts/%s', async (fixtureFile) => {
@@ -72,6 +76,32 @@ describe('flowchart SVG regressions', () => {
       expect(decision.querySelector('rect')).not.toBeNull()
     })
     expect(documentSvg.querySelector('style')?.textContent).toContain('stroke-dasharray:3 3')
+  })
+
+  it('can place the first branch on the left by preferring source order', async () => {
+    const source = await readFile(join(fixturesDirectory, 'test_flowchart5.mmd'), 'utf8')
+    const result = await renderMermaid('mermaid-test-source-order', source, 'neutral', 'center', 'down')
+    const doc = new DOMParser().parseFromString(result.svg, 'image/svg+xml')
+    const position = (id: string) => doc.querySelector(`g.node[id*="-flowchart-${id}-"]`)?.getAttribute('transform')?.match(/-?[\d.]+/g)?.map(Number)
+    const start = position('START')!, check = position('CHECK')!, boot = position('BOOT')!
+    expect(start[0]).toBeLessThan(check[0])
+    expect(boot[1]).toBeGreaterThan(check[1])
+    expect(doc.querySelectorAll('path[data-id]')).toHaveLength(15)
+  })
+
+  it.each(['test_flowchart5.mmd', 'test_flowchart7.mmd'])('reverses model order without losing connections in %s', async (fixture) => {
+    const source = await readFile(join(fixturesDirectory, fixture), 'utf8')
+    const results = []
+    for (const order of ['down', 'up'] as const) {
+      const { svg } = await renderMermaid(`mermaid-test-order-${order}`, source, 'neutral', 'center', order)
+      const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+      const edges = [...doc.querySelectorAll('path[data-id]')].map((path) => path.getAttribute('data-id')).sort()
+      const nodes = [...doc.querySelectorAll('g.node')].map((node) => [node.id.match(/-flowchart-(.+)-\d+$/)?.[1], node.getAttribute('transform')]).sort(([a], [b]) => String(a).localeCompare(String(b)))
+      results.push({ edges, nodes })
+    }
+    expect(results[0].edges).toEqual(results[1].edges)
+    expect(results[0].nodes.map(([id]) => id)).toEqual(results[1].nodes.map(([id]) => id))
+    expect(results[0].nodes).not.toEqual(results[1].nodes)
   })
 
   it('lays out LR flowcharts in all three vertical alignments without dropping edges', async () => {

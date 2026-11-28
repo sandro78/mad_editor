@@ -26,6 +26,10 @@ const elkLayoutsWithoutAmdConflict = elkLayouts.map((layout) => ({
       ...algorithm,
       render: async (...args: Parameters<typeof algorithm.render>) => {
         const [layoutData] = args
+        if ((layoutData.config.elk as (typeof layoutData.config.elk & { madReverseModelOrder?: boolean }))?.madReverseModelOrder) {
+          layoutData.nodes.reverse()
+          layoutData.edges.reverse()
+        }
         for (const node of layoutData.nodes) {
           if (!node.isGroup && ['diamond', 'question'].includes(node.shape ?? '') && /(?:^|\s)decision(?:\s|$)/.test(node.cssClasses ?? '')) {
             node.shape = 'rounded'
@@ -42,11 +46,21 @@ mermaid.registerLayoutLoaders(elkLayoutsWithoutAmdConflict)
 
 export type MermaidTheme = 'dark' | 'default' | 'forest' | 'neutral'
 export type FlowAlignment = 'left' | 'center' | 'right' | 'top' | 'bottom'
+export type FlowOrder = 'auto' | 'down' | 'up'
+
+function flowchartHeader(source: string) {
+  const withoutComments = source.replace(/^\s*%%[^\n]*$/gm, '')
+  return withoutComments.match(/^\s*(?:---[\s\S]*?---\s*)?(?:graph|flowchart)\b(?:\s+(TB|TD|BT|LR|RL)\b)?/i)
+}
+
+export function isFlowchart(source: string) {
+  return Boolean(flowchartHeader(source))
+}
 
 export function flowchartDirection(source: string): 'vertical' | 'horizontal' | null {
-  const withoutComments = source.replace(/^\s*%%[^\n]*$/gm, '')
-  const direction = withoutComments.match(/^\s*(?:---[\s\S]*?---\s*)?(?:graph|flowchart)\s+(TB|TD|LR)\b/i)?.[1].toUpperCase()
-  return direction === 'LR' ? 'horizontal' : direction ? 'vertical' : null
+  const header = flowchartHeader(source)
+  const direction = header?.[1]?.toUpperCase() ?? (header ? 'TB' : undefined)
+  return direction === 'LR' ? 'horizontal' : direction === 'TB' || direction === 'TD' ? 'vertical' : null
 }
 
 export function isTopDownFlowchart(source: string) {
@@ -65,7 +79,7 @@ const documentThemeCss = `
   .edgeLabel text { fill: #1765aa; font-weight: 700; }
 `
 
-export function configureMermaid(theme: MermaidTheme, alignment: FlowAlignment = 'center') {
+export function configureMermaid(theme: MermaidTheme, alignment: FlowAlignment = 'center', order: FlowOrder = 'auto') {
   mermaid.initialize({
     startOnLoad: false,
     theme,
@@ -84,17 +98,18 @@ export function configureMermaid(theme: MermaidTheme, alignment: FlowAlignment =
       nodePlacementStrategy: alignment === 'center' ? 'NETWORK_SIMPLEX' : 'BRANDES_KOEPF',
       // ELK's traversal directions depend on the graph orientation.
       nodePlacementAlignment: alignment === 'left' ? 'RIGHTUP' : alignment === 'right' || alignment === 'bottom' ? 'LEFTUP' : alignment === 'top' ? 'RIGHTDOWN' : 'BALANCED',
-      considerModelOrder: 'NONE',
+      considerModelOrder: order === 'auto' ? 'NONE' : 'NODES_AND_EDGES',
+      ...(order === 'up' ? { madReverseModelOrder: true } : {}),
     },
     flowchart: { defaultRenderer: 'elk', curve: 'rounded', nodeSpacing: 60, rankSpacing: 80, padding: 20, wrappingWidth: 300 },
   })
 }
 
-export async function renderMermaid(id: string, source: string, theme: MermaidTheme, alignment: FlowAlignment = 'center') {
+export async function renderMermaid(id: string, source: string, theme: MermaidTheme, alignment: FlowAlignment = 'center', order: FlowOrder = 'auto') {
   const direction = flowchartDirection(source)
   const applicable = alignment === 'center' || (direction === 'vertical' && (alignment === 'left' || alignment === 'right'))
     || (direction === 'horizontal' && (alignment === 'top' || alignment === 'bottom'))
-  configureMermaid(theme, applicable ? alignment : 'center')
+  configureMermaid(theme, applicable ? alignment : 'center', isFlowchart(source) ? order : 'auto')
   const result = await mermaid.render(id, source)
   return result
 }

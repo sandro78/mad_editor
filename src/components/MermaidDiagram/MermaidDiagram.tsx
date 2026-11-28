@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { renderMermaid, type MermaidTheme, type FlowAlignment } from '../../mermaid/config'
+import { renderMermaid, type MermaidTheme, type FlowAlignment, type FlowOrder } from '../../mermaid/config'
 
 type MermaidDiagramProps = {
   source: string
@@ -8,11 +8,12 @@ type MermaidDiagramProps = {
   onSvgChange?: (svg: string) => void
   zoom?: number
   alignment?: FlowAlignment
+  order?: FlowOrder
 }
 
 type DiagramSize = { width: number; height: number }
 
-export function MermaidDiagram({ source, theme, className, onSvgChange, zoom = 1, alignment = 'center' }: MermaidDiagramProps) {
+export function MermaidDiagram({ source, theme, className, onSvgChange, zoom = 1, alignment = 'center', order = 'auto' }: MermaidDiagramProps) {
   const [svg, setSvg] = useState('')
   const [error, setError] = useState('')
   const [isRendering, setIsRendering] = useState(true)
@@ -25,7 +26,7 @@ export function MermaidDiagram({ source, theme, className, onSvgChange, zoom = 1
     const timeout = window.setTimeout(async () => {
       setIsRendering(true)
       try {
-        const result = await renderMermaid(`mermaid-diagram-${id}`, source, theme, alignment)
+        const result = await renderMermaid(`mermaid-diagram-${id}`, source, theme, alignment, order)
         if (id !== renderSequence.current) return
         setSvg(result.svg)
         onSvgChange?.(result.svg)
@@ -40,7 +41,7 @@ export function MermaidDiagram({ source, theme, className, onSvgChange, zoom = 1
       }
     }, 380)
     return () => window.clearTimeout(timeout)
-  }, [source, theme, onSvgChange, alignment])
+  }, [source, theme, onSvgChange, alignment, order])
 
   useEffect(() => {
     const diagram = containerRef.current
