@@ -344,6 +344,7 @@ export default function App() {
   const [alignment, setAlignment] = useState<FlowAlignment>('center')
   const [order, setOrder] = useState<FlowOrder>('auto')
   const [zoom, setZoom] = useState(115)
+  const [zoomInput, setZoomInput] = useState('115')
   const [svg, setSvg] = useState('')
   const [exportError, setExportError] = useState('')
   const direction = flowchartDirection(source)
@@ -354,6 +355,12 @@ export default function App() {
 
   const charCount = useMemo(() => source.length.toLocaleString('en-US'), [source])
   const handleSvgChange = useCallback((nextSvg: string) => setSvg(nextSvg), [])
+
+  const applyZoom = (value: number) => {
+    const next = Math.max(10, Math.min(5000, Math.round(value)))
+    setZoom(next)
+    setZoomInput(String(next))
+  }
 
   const exportSource = useCallback(() => download('diagram.mmd', source, 'text/plain;charset=utf-8'), [source])
   const exportPng = useCallback(async () => {
@@ -432,7 +439,25 @@ export default function App() {
               {([['down', 'Source order: top to bottom', 'M11 3v15M6 13l5 5 5-5'], ['up', 'Source order: bottom to top', 'M11 19V4M6 9l5-5 5 5']] as const).map(([value, label, path]) => <button key={value} type="button" aria-label={label} title={label} aria-pressed={order === value} onClick={() => setOrder((current) => current === value ? 'auto' : value)}><svg viewBox="0 0 22 22" aria-hidden="true"><path d={path} /></svg></button>)}
             </div>}
             <select value={theme} onChange={(event) => setTheme(event.target.value as MermaidTheme)} aria-label="Diagram theme"><option value="neutral">Document</option><option value="default">Light</option><option value="forest">Forest</option><option value="dark">Dark</option></select>
-            <div className="zoom"><button onClick={() => setZoom((value) => Math.max(50, value - 10))}>−</button><span>{zoom}%</span><button onClick={() => setZoom((value) => Math.min(300, value + 10))}>+</button></div>
+            <div className="zoom">
+              <button type="button" aria-label="Zoom out" onClick={() => applyZoom(zoom - 10)}>−</button>
+              <div className="zoom-value">
+                <input aria-label="Zoom percentage" type="number" min="10" max="5000" step="1" list="zoom-presets" value={zoomInput}
+                  onChange={(event) => {
+                    const value = event.target.value
+                    setZoomInput(value)
+                    const number = Number(value)
+                    if (value !== '' && Number.isInteger(number) && number >= 10 && number <= 5000) setZoom(number)
+                  }}
+                  onBlur={() => applyZoom(zoomInput === '' ? zoom : Number(zoomInput) || zoom)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur()
+                  }} />
+                <span aria-hidden="true">%</span>
+                <datalist id="zoom-presets">{[25, 50, 75, 100, 125, 150, 200, 300, 400, 500, 750, 1000, 2000, 5000].map((value) => <option key={value} value={value} />)}</datalist>
+              </div>
+              <button type="button" aria-label="Zoom in" onClick={() => applyZoom(zoom + 10)}>+</button>
+            </div>
           </div>
         </div>
         <div className="canvas" data-diagram-canvas aria-live="polite">
