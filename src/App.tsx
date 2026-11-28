@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Editor, { loader } from '@monaco-editor/react'
 import * as monaco from 'monaco-editor/editor/editor.api.js'
-import 'monaco-editor/languages/definitions/markdown/register.js'
+import './mermaid/editorLanguage'
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker'
 import { download } from './lib/download'
 import { flowchartDirection, isFlowchart, type MermaidTheme, type FlowAlignment, type FlowOrder } from './mermaid/config'
@@ -404,7 +404,7 @@ export default function App() {
         <div className="template-row">
           {Object.entries(templates).map(([label, value]) => <button key={label} onClick={() => setSource(value)}>{label}</button>)}
         </div>
-        <div className="editor-wrap"><Editor height="100%" defaultLanguage="markdown" value={source} onChange={(value) => setSource(value ?? '')} theme="vs-dark" options={{ minimap: { enabled: false }, fontSize: 14, lineHeight: 23, padding: { top: 18 }, scrollBeyondLastLine: false, wordWrap: 'off', automaticLayout: true }} /></div>
+        <div className="editor-wrap"><Editor height="100%" defaultLanguage="mermaid" value={source} onChange={(value) => setSource(value ?? '')} theme="mermaid-dark" options={{ minimap: { enabled: false }, fontSize: 14, lineHeight: 23, padding: { top: 18 }, scrollBeyondLastLine: false, wordWrap: 'off', automaticLayout: true }} /></div>
         <footer className="editor-footer"><span>{charCount} characters</span><button onClick={exportSource}>Download .mmd</button></footer>
       </aside>
 
