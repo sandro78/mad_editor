@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Editor, { loader } from '@monaco-editor/react'
 import * as monaco from 'monaco-editor/editor/editor.api.js'
 import './mermaid/editorLanguage'
@@ -8,7 +8,7 @@ import { flowchartDirection, isFlowchart, type MermaidTheme, type FlowAlignment,
 import { blockPosition, moveBlock } from './mermaid/elements/blocks'
 import { cylinderSize, isCylinder } from './mermaid/elements/cylinders'
 import { edgeId, flowchartRelation } from './mermaid/elements/arrows'
-import { starterDiagram, templates } from './diagram/templates'
+import { starterDiagram } from './diagram/templates'
 import { MermaidDiagram } from './components/MermaidDiagram/MermaidDiagram'
 import packageJson from '../package.json'
 
@@ -338,6 +338,10 @@ export function normalizeFanOut(svg: string) {
 }
 
 export default function App() {
+  const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
+  const copyTimerRef = useRef<number>()
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle')
+  const [history, setHistory] = useState({ undo: false, redo: false })
   const [editorWidth, setEditorWidth] = useState(42)
   const [source, setSource] = useState(() => localStorage.getItem('mermaid-source') ?? starterDiagram)
   const [theme, setTheme] = useState<MermaidTheme>('neutral')
@@ -352,9 +356,21 @@ export default function App() {
     : direction === 'horizontal' && (alignment === 'top' || alignment === 'bottom') ? alignment : 'center'
 
   useEffect(() => { localStorage.setItem('mermaid-source', source) }, [source])
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), [])
 
   const charCount = useMemo(() => source.length.toLocaleString('en-US'), [source])
   const handleSvgChange = useCallback((nextSvg: string) => setSvg(nextSvg), [])
+
+  const handleEditorMount = (editor: monaco.editor.IStandaloneCodeEditor) => {
+    editorRef.current = editor
+    const updateHistory = () => {
+      const model = editor.getModel()
+      setHistory({ undo: model?.canUndo() ?? false, redo: model?.canRedo() ?? false })
+    }
+    const listener = editor.onDidChangeModelContent(() => queueMicrotask(updateHistory))
+    editor.onDidDispose(() => { listener.dispose(); editorRef.current = null })
+    updateHistory()
+  }
 
   const applyZoom = (value: number) => {
     const next = Math.max(10, Math.min(5000, Math.round(value)))
@@ -363,6 +379,16 @@ export default function App() {
   }
 
   const exportSource = useCallback(() => download('diagram.mmd', source, 'text/plain;charset=utf-8'), [source])
+  const copySource = async () => {
+    window.clearTimeout(copyTimerRef.current)
+    try {
+      await navigator.clipboard.writeText(source)
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('error')
+    }
+    copyTimerRef.current = window.setTimeout(() => setCopyStatus('idle'), 2500)
+  }
   const exportPng = useCallback(async () => {
     if (!svg) return
     setExportError('')
@@ -400,19 +426,25 @@ export default function App() {
     <header className="topbar">
       <div className="brand"><span className="brand-mark">M</span><span>Mad Editor</span><span className="badge">v{packageJson.version}</span></div>
       <div className="top-actions">
-        <button className="ghost-button" onClick={() => navigator.clipboard.writeText(source)}>Copy source</button>
         <button className="primary-button" onClick={exportPng} disabled={!svg}>Download PNG ↓</button>
       </div>
     </header>
 
     <section className="workspace" style={{ gridTemplateColumns: `minmax(0, ${editorWidth}fr) 8px minmax(0, ${100 - editorWidth}fr)` }}>
       <aside className="editor-panel" id="source-panel">
-        <div className="panel-header"><div><p className="eyebrow">SOURCE</p><h1>Diagram</h1></div><span className="saved"><i />Saved</span></div>
-        <div className="template-row">
-          {Object.entries(templates).map(([label, value]) => <button key={label} onClick={() => setSource(value)}>{label}</button>)}
+        <div className="panel-header"><div><p className="eyebrow">SOURCE</p><h1>Diagram</h1></div></div>
+        <div className="editor-actions" role="toolbar" aria-label="Source actions">
+          <div className="editor-actions__group">
+            <button type="button" className={`copy-source copy-source--${copyStatus}`} onClick={copySource}><span aria-live="polite">{copyStatus === 'copied' ? '✓ Copied' : copyStatus === 'error' ? 'Copy failed' : 'Copy source'}</span></button>
+            <button type="button" onClick={exportSource}>Download .mmd</button>
+          </div>
+          <div className="editor-actions__group">
+            <button type="button" disabled={!history.undo} aria-label="Undo" title="Undo" onClick={() => { editorRef.current?.focus(); editorRef.current?.trigger('toolbar', 'undo', null) }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 5 11l4 4M5 11h9a5 5 0 0 1 5 5" /></svg></button>
+            <button type="button" disabled={!history.redo} aria-label="Redo" title="Redo" onClick={() => { editorRef.current?.focus(); editorRef.current?.trigger('toolbar', 'redo', null) }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 4 4-4 4m4-4h-9a5 5 0 0 0-5 5" /></svg></button>
+          </div>
         </div>
-        <div className="editor-wrap"><Editor height="100%" defaultLanguage="mermaid" value={source} onChange={(value) => setSource(value ?? '')} theme="mermaid-dark" options={{ minimap: { enabled: false }, fontSize: 14, lineHeight: 23, padding: { top: 18 }, scrollBeyondLastLine: false, wordWrap: 'off', automaticLayout: true }} /></div>
-        <footer className="editor-footer"><span>{charCount} characters</span><button onClick={exportSource}>Download .mmd</button></footer>
+        <div className="editor-wrap"><Editor height="100%" defaultLanguage="mermaid" value={source} onMount={handleEditorMount} onChange={(value) => setSource(value ?? '')} theme="mermaid-dark" options={{ minimap: { enabled: false }, fontSize: 14, lineHeight: 23, padding: { top: 18 }, scrollBeyondLastLine: false, wordWrap: 'off', automaticLayout: true }} /></div>
+        <footer className="editor-footer"><span>{charCount} characters</span></footer>
       </aside>
 
       <div className="panel-resizer" role="separator" tabIndex={0} aria-label="Resize source panel" aria-controls="source-panel" aria-orientation="vertical" aria-valuemin={20} aria-valuemax={80} aria-valuenow={Math.round(editorWidth)}
