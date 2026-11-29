@@ -337,13 +337,20 @@ export function normalizeFanOut(svg: string) {
   return new XMLSerializer().serializeToString(documentSvg.documentElement)
 }
 
-export default function App() {
+export type MadEditorProps = {
+  /** Initial macro body. When supplied, the host owns persistence. */
+  initialSource?: string
+  /** Called by an embedding host when the user explicitly saves. */
+  onSave?: (source: string) => void
+}
+
+export default function App({ initialSource, onSave }: MadEditorProps) {
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
   const copyTimerRef = useRef<number>()
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle')
   const [history, setHistory] = useState({ undo: false, redo: false })
   const [editorWidth, setEditorWidth] = useState(42)
-  const [source, setSource] = useState(() => localStorage.getItem('mermaid-source') ?? starterDiagram)
+  const [source, setSource] = useState(() => initialSource ?? localStorage.getItem('mermaid-source') ?? starterDiagram)
   const [theme, setTheme] = useState<MermaidTheme>('neutral')
   const [alignment, setAlignment] = useState<FlowAlignment>('center')
   const [order, setOrder] = useState<FlowOrder>('auto')
@@ -355,7 +362,11 @@ export default function App() {
   const currentAlignment = direction === 'vertical' && (alignment === 'left' || alignment === 'right') ? alignment
     : direction === 'horizontal' && (alignment === 'top' || alignment === 'bottom') ? alignment : 'center'
 
-  useEffect(() => { localStorage.setItem('mermaid-source', source) }, [source])
+  useEffect(() => {
+    // A Confluence macro must never leak its draft into the browser's local
+    // storage, where it could become the initial value of another macro.
+    if (initialSource === undefined) localStorage.setItem('mermaid-source', source)
+  }, [initialSource, source])
   useEffect(() => () => window.clearTimeout(copyTimerRef.current), [])
 
   const charCount = useMemo(() => source.length.toLocaleString('en-US'), [source])
@@ -426,6 +437,7 @@ export default function App() {
     <header className="topbar">
       <div className="brand"><span className="brand-mark">M</span><span>Mad Editor</span><span className="badge">v{packageJson.version}</span></div>
       <div className="top-actions">
+        {onSave && <button className="primary-button" onClick={() => onSave(source)}>Save diagram</button>}
         <button className="primary-button" onClick={exportPng} disabled={!svg}>Download PNG ↓</button>
       </div>
     </header>

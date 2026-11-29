@@ -39,3 +39,26 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - run: npm ci
+      - run: npm run build:confluence
+      - run: mvn package
+        working-directory: confluence-plugin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: confluence-plugin
+          path: confluence-plugin/target/*.jar
+          if-no-files-found: error

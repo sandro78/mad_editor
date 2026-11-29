@@ -44,6 +44,19 @@ npm run build
 
 The static production bundle is written to `dist/`. You can put this static to any desired web server or open it locally in browser through file:///...
 
+## Confluence Data Center 8.6 plugin
+
+`confluence-plugin/` contains a P2 plugin which contributes the **Mad Editor diagram** macro. The macro body is Mermaid source: published pages mount the lightweight preview, while adding or editing the macro opens the full Monaco editor in Confluence's Macro Browser.
+
+Build the frontend artifacts, then package the plugin with JDK 17 and Maven:
+
+```bash
+npm run build:confluence
+cd confluence-plugin && mvn package
+```
+
+Upload the resulting JAR from `confluence-plugin/target/` through **Administration → Manage apps → Upload app**. The build deliberately keeps generated frontend files out of Git; run `npm run build:confluence` before every Maven package.
+
 ## Tests
 
 ```bash
