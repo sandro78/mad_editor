@@ -43,6 +43,26 @@ beforeAll(() => {
 })
 
 describe('flowchart SVG regressions', () => {
+  it('keeps dark-theme labels readable over explicitly light subgraphs', async () => {
+    const source = `%%{init: {
+  'themeCSS': '.edgeLabel { background-color: transparent !important; }'
+}}%%
+flowchart TD
+  subgraph group[Light group]
+    A -->|Connection| B
+  end
+  style group fill:#f8fbff,stroke:#1a73e8,color:#1a73e8
+  classDef custom fill:#d1f0d3,color:#000
+  class A custom`
+    const { svg } = await renderMermaid('mermaid-test-dark-contrast', source, 'dark')
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+    const css = doc.querySelector('style')?.textContent ?? ''
+    expect(css).toContain('paint-order:stroke')
+    expect(css).toContain('rx:20px')
+    expect(doc.querySelector('.cluster rect')?.getAttribute('style')).toContain('fill:#f8fbff')
+    expect(doc.querySelector('.node.custom rect')?.getAttribute('style')).toContain('fill:#d1f0d3')
+  })
+
   it('enables alignment only for top-down flowcharts', () => {
     expect(isTopDownFlowchart('%% comment\nflowchart TD\n A --> B')).toBe(true)
     expect(isTopDownFlowchart('graph TB\n A --> B')).toBe(true)

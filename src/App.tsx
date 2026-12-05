@@ -514,7 +514,7 @@ export default function App({ initialSource, onSave }: MadEditorProps) {
             </div>
           </div>
         </div>
-        <div className="canvas" data-diagram-canvas aria-live="polite">
+        <div className={`canvas${theme === 'dark' ? ' canvas--dark' : ''}`} data-diagram-canvas aria-live="polite">
           <MermaidDiagram source={source} theme={theme} zoom={zoom / 100} alignment={currentAlignment} order={order} className="diagram" onSvgChange={handleSvgChange} />
         </div>
         <div className="preview-footer"><span><b /> Auto-update enabled</span><span>{exportError || 'Mermaid 11'}</span></div>

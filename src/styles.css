@@ -372,10 +372,10 @@ h2 {
     place-items: center;
     border-top: 1px solid #e2e8f0;
     border-bottom: 1px solid #e2e8f0;
-    background-color: #f8fafc;
-    background-image: radial-gradient(#b8c3d180 1px, transparent 1px);
-    background-size: 20px 20px;
+    background-color: #fff;
 }
+
+.canvas--dark { background-color: #111827; }
 
 .diagram {
     transition: width .18s ease, height .18s ease;

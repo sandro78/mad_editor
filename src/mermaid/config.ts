@@ -79,13 +79,23 @@ const documentThemeCss = `
   .edgeLabel text { fill: #1765aa; font-weight: 700; }
 `
 
+// Dark theme labels and lines can cross explicitly light-colored subgraphs.
+// A dark outline keeps them legible on both backgrounds without changing
+// the document's node or subgraph colors.
+const darkThemeCss = `
+  .node rect, .node polygon, .node path { rx: 20px; ry: 20px; }
+  .node.compact-decision > rect { stroke-dasharray: 3 3; stroke-linecap: round; }
+  .edgeLabel text, .cluster-label text { paint-order: stroke; stroke: #111827; stroke-width: 3px; stroke-linejoin: round; }
+  .edgePath .path { filter: drop-shadow(0 0 1px #111827); }
+`
+
 export function configureMermaid(theme: MermaidTheme, alignment: FlowAlignment = 'center', order: FlowOrder = 'auto') {
   mermaid.initialize({
     startOnLoad: false,
     theme,
     securityLevel: 'strict',
     fontFamily: 'Arial, Helvetica, sans-serif',
-    themeCSS: theme === 'dark' ? '.node.compact-decision > rect { stroke-dasharray: 3 3; stroke-linecap: round; }' : documentThemeCss,
+    themeCSS: theme === 'dark' ? darkThemeCss : documentThemeCss,
     themeVariables: theme === 'dark' ? undefined : {
       background: '#ffffff', clusterBkg: '#f6f6f6', clusterBorder: '#dedede', edgeLabelBackground: '#ffffff', lineColor: '#9a9a9a',
     },
@@ -112,8 +122,9 @@ export async function renderMermaid(id: string, source: string, theme: MermaidTh
   configureMermaid(theme, applicable ? alignment : 'center', isFlowchart(source) ? order : 'auto')
   // Mermaid's per-document themeCSS replaces the configured themeCSS.
   // Add our presentation rules to that directive so both remain available.
-  const renderSource = theme === 'dark' ? source : source.replace(/(\b['"]?themeCSS['"]?\s*:\s*)(['"])([\s\S]*?)\2/, (_match, prefix: string, quote: string, css: string) =>
-    `${prefix}${quote}${css} ${documentThemeCss.replace(/\s+/g, ' ').replace(/'/g, "\\'")}${quote}`)
+  const presentationCss = theme === 'dark' ? darkThemeCss : documentThemeCss
+  const renderSource = source.replace(/(\b['"]?themeCSS['"]?\s*:\s*)(['"])([\s\S]*?)\2/, (_match, prefix: string, quote: string, css: string) =>
+    `${prefix}${quote}${css} ${presentationCss.replace(/\s+/g, ' ').replace(/'/g, "\\'")}${quote}`)
   const result = await mermaid.render(id, renderSource)
   return result
 }
