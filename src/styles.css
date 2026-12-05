@@ -175,6 +175,17 @@ h2 {
     font-size: 18px;
 }
 
+.panel-header--compact,
+.preview-header--compact {
+    min-height: 61px;
+    padding: 0 34px;
+    border-bottom: 1px solid #242b3e;
+}
+
+.preview-header--compact {
+    border-color: #e2e8f0;
+}
+
 .preview-footer b {
     width: 7px;
     height: 7px;
@@ -188,10 +199,8 @@ h2 {
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    padding: 0 29px 12px;
     overflow-x: auto;
     flex-shrink: 0;
-    border-bottom: 1px solid #242b3e;
 }
 
 .editor-actions__group { display: flex; flex: none; gap: 7px; }
@@ -438,13 +447,13 @@ h2 {
         min-height: 55vh;
     }
 
-    .panel-header,
-    .preview-header {
+    .panel-header--compact,
+    .preview-header--compact {
         padding: 18px;
     }
 
     .editor-actions {
-        padding-left: 18px;
+        gap: 7px;
     }
 
     .editor-footer,

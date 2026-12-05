@@ -444,15 +444,17 @@ export default function App({ initialSource, onSave }: MadEditorProps) {
 
     <section className="workspace" style={{ gridTemplateColumns: `minmax(0, ${editorWidth}fr) 8px minmax(0, ${100 - editorWidth}fr)` }}>
       <aside className="editor-panel" id="source-panel">
-        <div className="panel-header"><div><p className="eyebrow">SOURCE</p><h1>Diagram</h1></div></div>
-        <div className="editor-actions" role="toolbar" aria-label="Source actions">
-          <div className="editor-actions__group">
-            <button type="button" className={`copy-source copy-source--${copyStatus}`} onClick={copySource}><span aria-live="polite">{copyStatus === 'copied' ? '✓ Copied' : copyStatus === 'error' ? 'Copy failed' : 'Copy source'}</span></button>
-            <button type="button" onClick={exportSource}>Download .mmd</button>
-          </div>
-          <div className="editor-actions__group">
-            <button type="button" disabled={!history.undo} aria-label="Undo" title="Undo" onClick={() => { editorRef.current?.focus(); editorRef.current?.trigger('toolbar', 'undo', null) }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 5 11l4 4M5 11h9a5 5 0 0 1 5 5" /></svg></button>
-            <button type="button" disabled={!history.redo} aria-label="Redo" title="Redo" onClick={() => { editorRef.current?.focus(); editorRef.current?.trigger('toolbar', 'redo', null) }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 4 4-4 4m4-4h-9a5 5 0 0 0-5 5" /></svg></button>
+        <div className="panel-header panel-header--compact">
+          <h1>Source</h1>
+          <div className="editor-actions" role="toolbar" aria-label="Source actions">
+            <div className="editor-actions__group">
+              <button type="button" className={`copy-source copy-source--${copyStatus}`} onClick={copySource}><span aria-live="polite">{copyStatus === 'copied' ? '✓ Copied' : copyStatus === 'error' ? 'Copy failed' : 'Copy source'}</span></button>
+              <button type="button" onClick={exportSource}>Download .mmd</button>
+            </div>
+            <div className="editor-actions__group">
+              <button type="button" disabled={!history.undo} aria-label="Undo" title="Undo" onClick={() => { editorRef.current?.focus(); editorRef.current?.trigger('toolbar', 'undo', null) }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7 5 11l4 4M5 11h9a5 5 0 0 1 5 5" /></svg></button>
+              <button type="button" disabled={!history.redo} aria-label="Redo" title="Redo" onClick={() => { editorRef.current?.focus(); editorRef.current?.trigger('toolbar', 'redo', null) }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 7 4 4-4 4m4-4h-9a5 5 0 0 0-5 5" /></svg></button>
+            </div>
           </div>
         </div>
         <div className="editor-wrap"><Editor height="100%" defaultLanguage="mermaid" value={source} onMount={handleEditorMount} onChange={(value) => setSource(value ?? '')} theme="mermaid-dark" options={{ minimap: { enabled: false }, fontSize: 14, lineHeight: 23, padding: { top: 18 }, scrollBeyondLastLine: false, wordWrap: 'off', automaticLayout: true }} /></div>
@@ -473,8 +475,8 @@ export default function App({ initialSource, onSave }: MadEditorProps) {
         }} />
 
       <section className="preview-panel">
-        <div className="preview-header">
-          <div><p className="eyebrow">PREVIEW</p><h2>Live diagram</h2></div>
+        <div className="preview-header preview-header--compact">
+          <h2>Preview</h2>
           <div className="controls">
             {direction && <div className="alignment-controls" role="group" aria-label="Flowchart alignment">
               {(direction === 'vertical' ? ([['left', 'Align left', 'M3 4h16M3 9h10M3 14h16M3 19h10'], ['center', 'Align center', 'M3 4h16M6 9h10M3 14h16M6 19h10'], ['right', 'Align right', 'M3 4h16M9 9h10M3 14h16M9 19h10']] as const) : ([['top', 'Align top', 'M4 3v16M9 3v10M14 3v16M19 3v10'], ['center', 'Align center', 'M4 3v16M9 6v10M14 3v16M19 6v10'], ['bottom', 'Align bottom', 'M4 3v16M9 9v10M14 3v16M19 9v10']] as const)).map(([value, label, path]) => <button key={value} type="button" aria-label={label} title={label} aria-pressed={currentAlignment === value} onClick={() => setAlignment(value)}><svg viewBox="0 0 22 22" aria-hidden="true"><path d={path} /></svg></button>)}
