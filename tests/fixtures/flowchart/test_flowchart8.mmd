@@ -1,0 +1,81 @@
+%%{init: {
+  'flowchart': {
+    'curve': 'linear',
+    'nodeSpacing': 35,
+    'rankSpacing': 55
+  },
+  'themeVariables': {
+    'edgeLabelBackground': 'transparent'
+  },
+  'themeCSS': '.edgeLabel { background-color: transparent !important; } .labelBkg { background-color: transparent !important; fill: transparent !important; }'
+}}%%
+flowchart TD
+    classDef external fill:#d1f0d3,stroke:#333,stroke-width:2px,color:#000;
+    classDef internal fill:#1a73e8,stroke:#1a73e8,stroke-width:1px,color:#fff;
+ 
+    %% External actors
+    user["👤 Viewer<br/>Read only"]:::external
+    admin["👤 Administrator<br/>Full access"]:::external
+ 
+    subgraph Client["User computer"]
+        browser["Browser"]
+    end
+ 
+    subgraph MC["Management panel host"]
+        nginx["Public NGINX"]:::internal
+        frontend["frontend<br/>Data centers, connections, access"]:::internal
+        compute["compute-frontend<br/>Compute cluster functionality"]:::internal
+        backend["backend<br/>API and request proxying"]:::internal
+        casdoor["Casdoor<br/>Authentication"]:::internal
+        credstore["credentials-store"]:::internal
+        postgres[("PostgreSQL")]
+    end
+ 
+    subgraph Customer["Customer infrastructure"]
+        ad[("Customer IdP / AD")]:::external
+        clusters["Managed clusters<br/>Management API"]:::external
+    end
+ 
+    %% User
+    user -->|"Login, password or corporate SSO ➡️"| browser
+    user -->|"Read requests ➡️ ⬅️ Authorized data"| browser
+ 
+    %% Administrator
+    admin -->|"Login, password or corporate SSO ➡️"| browser
+    admin -->|"Data and data center management commands ➡️ ⬅️ Data and operation results"| browser
+    admin -->|"Data, including access credentials,<br/> and cluster management commands ➡️ ⬅️ Data and operation results"| browser
+    admin -->|"Data and management of<br/>users and access ➡️ ⬅️ Data and operation results"| browser
+ 
+    %% Public access
+    browser -->|"Login, password or corporate SSO ➡️ ⬅️ cookie (HTTPS)"| nginx
+    browser -->|"API requests, data, commands ➡️<br/>⬅️ Data and operation results (JSON, HTTPS)"| nginx
+    browser -->|"Web application requests ➡️ ⬅️ HTML, JS, CSS (HTTPS)"| nginx
+ 
+    %% NGINX routing
+    nginx -->|"Login, password or corporate SSO ➡️ ⬅️ JWT (Docker VXLAN)"| casdoor
+    nginx -->|"Resource requests ➡️ ⬅️ HTML, JS, CSS (Docker VXLAN)"| frontend
+    nginx -->|"Resource requests ➡️ ⬅️ HTML, JS, CSS (Docker VXLAN)"| compute
+    nginx -->|"API requests, data, commands ➡️<br/>⬅️ Data and operation results (Docker VXLAN)"| backend
+ 
+    %% IdP integration
+    casdoor -->|"Credentials ➡️ ⬅️ Validation result<br/>(LDAP / LDAPS optional)"| ad
+    casdoor -->|"Synchronization requests ➡️ ⬅️ AD users and groups<br/>(LDAP / LDAPS optional)"| ad
+    backend -->|"Identity system requests ➡️<br/>⬅️ Request results (Docker VXLAN)"| casdoor
+ 
+    %% Data storage
+    backend -->|"Read and write requests ➡️<br/>⬅️ Data center data, cluster and access settings (Docker VXLAN)"| postgres
+    casdoor -->|"Read and write requests ➡️<br/>⬅️ Identity data and settings (Docker VXLAN)"| postgres
+ 
+    %% Credential storage
+    backend -->|"Store and request credentials ➡️<br/>⬅️ Cluster connection credentials (mTLS, Docker VXLAN)"| credstore
+    credstore -->|"Write and request secrets ➡️ ⬅️ Stored secrets (Docker VXLAN)"| postgres
+ 
+    %% KI/KH cluster interaction
+    backend -->|"Authentication data ➡️ ⬅️ cookie (HTTPS with optional TLS validation)"| clusters
+    backend -->|"Read requests ➡️ ⬅️ VM and other entity data (HTTPS with optional TLS validation)"| clusters
+    backend -->|"Commands to change the state and<br/>configuration of cluster entities ➡️<br/>⬅️ Operation results (HTTPS with optional TLS validation)"| clusters
+ 
+    %% Frame styling
+    style Client fill:#f8fbff,stroke:#1a73e8,stroke-width:2px,stroke-dasharray:6 4,color:#1a73e8
+    style MC fill:#f8fbff,stroke:#1a73e8,stroke-width:2px,stroke-dasharray:6 4,color:#1a73e8
+    style Customer fill:#f8fbff,stroke:#1a73e8,stroke-width:2px,stroke-dasharray:6 4,color:#1a73e8

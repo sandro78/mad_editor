@@ -49,7 +49,7 @@ export type FlowAlignment = 'left' | 'center' | 'right' | 'top' | 'bottom'
 export type FlowOrder = 'auto' | 'down' | 'up'
 
 function flowchartHeader(source: string) {
-  const withoutComments = source.replace(/^\s*%%[^\n]*$/gm, '')
+  const withoutComments = source.replace(/%%\{[\s\S]*?\}%%/g, '').replace(/^\s*%%[^\n]*$/gm, '')
   return withoutComments.match(/^\s*(?:---[\s\S]*?---\s*)?(?:graph|flowchart)\b(?:\s+(TB|TD|BT|LR|RL)\b)?/i)
 }
 
@@ -110,6 +110,10 @@ export async function renderMermaid(id: string, source: string, theme: MermaidTh
   const applicable = alignment === 'center' || (direction === 'vertical' && (alignment === 'left' || alignment === 'right'))
     || (direction === 'horizontal' && (alignment === 'top' || alignment === 'bottom'))
   configureMermaid(theme, applicable ? alignment : 'center', isFlowchart(source) ? order : 'auto')
-  const result = await mermaid.render(id, source)
+  // Mermaid's per-document themeCSS replaces the configured themeCSS.
+  // Add our presentation rules to that directive so both remain available.
+  const renderSource = theme === 'dark' ? source : source.replace(/(\b['"]?themeCSS['"]?\s*:\s*)(['"])([\s\S]*?)\2/, (_match, prefix: string, quote: string, css: string) =>
+    `${prefix}${quote}${css} ${documentThemeCss.replace(/\s+/g, ' ').replace(/'/g, "\\'")}${quote}`)
+  const result = await mermaid.render(id, renderSource)
   return result
 }

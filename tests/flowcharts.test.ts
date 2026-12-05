@@ -49,6 +49,7 @@ describe('flowchart SVG regressions', () => {
     expect(isTopDownFlowchart('flowchart LR\n A --> B')).toBe(false)
     expect(isTopDownFlowchart('sequenceDiagram\n A->>B: hello')).toBe(false)
     expect(flowchartDirection('%% comment\nflowchart LR\n A --> B')).toBe('horizontal')
+    expect(flowchartDirection("%%{init: {\n 'flowchart': {'curve': 'linear'}\n}}%%\nflowchart TD\n A --> B")).toBe('vertical')
     expect(flowchartDirection('graph TB\n A --> B')).toBe('vertical')
     expect(flowchartDirection('sequenceDiagram\n A->>B: hello')).toBeNull()
     expect(isFlowchart('flowchart RL\n A --> B')).toBe(true)
