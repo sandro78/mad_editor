@@ -484,7 +484,15 @@ export default function App({ initialSource, onSave }: MadEditorProps) {
             {isFlowchart(source) && <div className="alignment-controls" role="group" aria-label="Flowchart reading order">
               {([['down', 'Source order: top to bottom', 'M11 3v15M6 13l5 5 5-5'], ['up', 'Source order: bottom to top', 'M11 19V4M6 9l5-5 5 5']] as const).map(([value, label, path]) => <button key={value} type="button" aria-label={label} title={label} aria-pressed={order === value} onClick={() => setOrder((current) => current === value ? 'auto' : value)}><svg viewBox="0 0 22 22" aria-hidden="true"><path d={path} /></svg></button>)}
             </div>}
-            <select value={theme} onChange={(event) => setTheme(event.target.value as MermaidTheme)} aria-label="Diagram theme"><option value="neutral">Document</option><option value="default">Light</option><option value="forest">Forest</option><option value="dark">Dark</option></select>
+            <label className="theme-selector">
+              <span>Tile Theme:</span>
+              <select value={theme} onChange={(event) => setTheme(event.target.value as MermaidTheme)}>
+                <option value="neutral">Document</option>
+                <option value="default">Light</option>
+                <option value="forest">Forest</option>
+                <option value="dark">Dark</option>
+              </select>
+            </label>
             <div className="zoom">
               <button type="button" aria-label="Zoom out" onClick={() => applyZoom(zoom - 10)}>−</button>
               <div className="zoom-value">

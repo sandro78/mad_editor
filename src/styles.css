@@ -269,13 +269,47 @@ h2 {
     padding-right: 34px;
 }
 
-.controls select {
-    appearance: none;
+.theme-selector {
+    position: relative;
+    display: flex;
+    align-items: center;
     color: #344054;
     background: #fff;
     border: 1px solid #d9e0ea;
     border-radius: 7px;
-    padding: 8px 28px 8px 11px;
+    font-size: 11px;
+}
+
+.theme-selector span {
+    padding-left: 11px;
+    white-space: nowrap;
+}
+
+.theme-selector::after {
+    content: '';
+    position: absolute;
+    right: 11px;
+    top: 50%;
+    width: 0;
+    height: 0;
+    border-top: 5px solid currentColor;
+    border-right: 4px solid transparent;
+    border-left: 4px solid transparent;
+    transform: translateY(-35%);
+    pointer-events: none;
+}
+
+.theme-selector:focus-within {
+    border-color: #245ac1;
+    box-shadow: 0 0 0 2px #245ac133;
+}
+
+.theme-selector select {
+    appearance: none;
+    color: #344054;
+    background: transparent;
+    border: 0;
+    padding: 8px 28px 8px 5px;
     font-size: 11px;
     outline: 0;
 }
@@ -459,10 +493,6 @@ h2 {
     .editor-footer,
     .preview-footer {
         padding: 0 18px;
-    }
-
-    .controls select {
-        max-width: 110px;
     }
 
 }
