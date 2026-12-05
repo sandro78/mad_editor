@@ -59,6 +59,16 @@ Upload the resulting JAR from `confluence-plugin/target/` through **Administrati
 
 ## Tests
 
+Enable the versioned pre-commit hook after cloning the repository:
+
+```bash
+git config --local core.hooksPath .githooks
+```
+
+The hook runs `npm test` and `npm run creevey-ci` before each commit. Both
+checks must pass; they run against the current working tree, so stage the
+reviewed changes and snapshots before committing.
+
 ```bash
 npm test
 ```
