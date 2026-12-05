@@ -356,6 +356,11 @@ export default function App({ initialSource, onSave }: MadEditorProps) {
   const [order, setOrder] = useState<FlowOrder>('auto')
   const [zoom, setZoom] = useState(115)
   const [zoomInput, setZoomInput] = useState('115')
+  const [zoomMode, setZoomMode] = useState<'custom' | 'fit' | 'fill'>('custom')
+  const [isZoomEditing, setIsZoomEditing] = useState(false)
+  const [isZoomMenuOpen, setIsZoomMenuOpen] = useState(false)
+  const zoomInputRef = useRef<HTMLInputElement>(null)
+  const zoomControlRef = useRef<HTMLDivElement>(null)
   const [svg, setSvg] = useState('')
   const [exportError, setExportError] = useState('')
   const direction = flowchartDirection(source)
@@ -368,6 +373,16 @@ export default function App({ initialSource, onSave }: MadEditorProps) {
     if (initialSource === undefined) localStorage.setItem('mermaid-source', source)
   }, [initialSource, source])
   useEffect(() => () => window.clearTimeout(copyTimerRef.current), [])
+  useEffect(() => {
+    if (isZoomEditing) zoomInputRef.current?.focus()
+  }, [isZoomEditing])
+  useEffect(() => {
+    const closeZoomMenu = (event: MouseEvent) => {
+      if (!zoomControlRef.current?.contains(event.target as Node)) setIsZoomMenuOpen(false)
+    }
+    document.addEventListener('mousedown', closeZoomMenu)
+    return () => document.removeEventListener('mousedown', closeZoomMenu)
+  }, [])
 
   const charCount = useMemo(() => source.length.toLocaleString('en-US'), [source])
   const handleSvgChange = useCallback((nextSvg: string) => setSvg(nextSvg), [])
@@ -387,6 +402,29 @@ export default function App({ initialSource, onSave }: MadEditorProps) {
     const next = Math.max(10, Math.min(5000, Math.round(value)))
     setZoom(next)
     setZoomInput(String(next))
+    setZoomMode('custom')
+  }
+
+  // Numeric zoom is relative to Fit, so convert Fill to that same scale.
+  const currentZoom = () => {
+    if (zoomMode === 'custom') return zoom
+    if (zoomMode === 'fit') return 100
+    const canvas = document.querySelector<HTMLElement>('[data-diagram-canvas]')
+    const renderedSvg = canvas?.querySelector<SVGSVGElement>('.diagram svg')
+    const viewBox = renderedSvg?.getAttribute('viewBox')?.trim().split(/[ ,]+/).map(Number)
+    const width = viewBox?.[2] || Number.parseFloat(renderedSvg?.getAttribute('width') || '')
+    const height = viewBox?.[3] || Number.parseFloat(renderedSvg?.getAttribute('height') || '')
+    const bounds = canvas?.getBoundingClientRect()
+    if (!width || !height || !bounds?.width || !bounds.height) return 100
+    const x = Math.max(0.1, (bounds.width - 72) / width)
+    const y = Math.max(0.1, (bounds.height - 72) / height)
+    return 100 * Math.max(x, y) / Math.min(x, y)
+  }
+
+  const selectZoomMode = (mode: 'fit' | 'fill') => {
+    setZoomMode(mode)
+    setIsZoomEditing(false)
+    setIsZoomMenuOpen(false)
   }
 
   const exportSource = useCallback(() => download('diagram.mmd', source, 'text/plain;charset=utf-8'), [source])
@@ -493,29 +531,44 @@ export default function App({ initialSource, onSave }: MadEditorProps) {
                 <option value="dark">Dark</option>
               </select>
             </label>
-            <div className="zoom">
-              <button type="button" aria-label="Zoom out" onClick={() => applyZoom(zoom - 10)}>−</button>
+            <div className="zoom" ref={zoomControlRef}>
+              <button type="button" aria-label="Zoom out" onClick={() => applyZoom(currentZoom() - 10)}>−</button>
               <div className="zoom-value">
-                <input aria-label="Zoom percentage" type="number" min="10" max="5000" step="1" list="zoom-presets" value={zoomInput}
+                {isZoomEditing ? <input ref={zoomInputRef} aria-label="Zoom percentage" type="text" inputMode="numeric" pattern="[0-9]*" value={zoomInput}
                   onChange={(event) => {
-                    const value = event.target.value
+                    const value = event.target.value.replace(/[^0-9]/g, '')
                     setZoomInput(value)
                     const number = Number(value)
-                    if (value !== '' && Number.isInteger(number) && number >= 10 && number <= 5000) setZoom(number)
+                    if (value !== '' && Number.isInteger(number) && number >= 10 && number <= 5000) {
+                      setZoom(number)
+                      setZoomMode('custom')
+                    }
                   }}
-                  onBlur={() => applyZoom(zoomInput === '' ? zoom : Number(zoomInput) || zoom)}
+                  onBlur={() => {
+                    applyZoom(zoomInput === '' ? zoom : Number(zoomInput) || zoom)
+                    setIsZoomEditing(false)
+                  }}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') event.currentTarget.blur()
-                  }} />
-                <span aria-hidden="true">%</span>
-                <datalist id="zoom-presets">{[25, 50, 75, 100, 125, 150, 200, 300, 400, 500, 750, 1000, 2000, 5000].map((value) => <option key={value} value={value} />)}</datalist>
+                    if (event.key === 'Escape') {
+                      setZoomInput(String(zoom))
+                      setIsZoomEditing(false)
+                    }
+                  }} /> : <button type="button" className="zoom-display" aria-label="Edit zoom" onClick={() => { setZoomInput(String(Math.round(currentZoom()))); setIsZoomEditing(true) }}><span>Zoom:</span><strong>{zoomMode === 'fit' ? 'Fit' : zoomMode === 'fill' ? 'Fill' : `${zoom}%`}</strong></button>}
+                {isZoomEditing && <><span className="zoom-label" aria-hidden="true">Zoom:</span><span aria-hidden="true">%</span></>}
+                <button type="button" className="zoom-menu-trigger" aria-label="Zoom options" aria-haspopup="listbox" aria-expanded={isZoomMenuOpen} onMouseDown={(event) => event.preventDefault()} onClick={() => setIsZoomMenuOpen((open) => !open)}><span aria-hidden="true">▾</span></button>
+                {isZoomMenuOpen && <div className="zoom-menu" role="listbox" aria-label="Zoom options">
+                  <button type="button" role="option" aria-selected={zoomMode === 'fit'} onClick={() => selectZoomMode('fit')}>Fit</button>
+                  <button type="button" role="option" aria-selected={zoomMode === 'fill'} onClick={() => selectZoomMode('fill')}>Fill</button>
+                  {[100, 200, 400, 800].map((value) => <button key={value} type="button" role="option" aria-selected={zoomMode === 'custom' && zoom === value} onClick={() => { applyZoom(value); setIsZoomEditing(false); setIsZoomMenuOpen(false) }}>{value}%</button>)}
+                </div>}
               </div>
-              <button type="button" aria-label="Zoom in" onClick={() => applyZoom(zoom + 10)}>+</button>
+              <button type="button" aria-label="Zoom in" onClick={() => applyZoom(currentZoom() + 10)}>+</button>
             </div>
           </div>
         </div>
         <div className={`canvas${theme === 'dark' ? ' canvas--dark' : ''}`} data-diagram-canvas aria-live="polite">
-          <MermaidDiagram source={source} theme={theme} zoom={zoom / 100} alignment={currentAlignment} order={order} className="diagram" onSvgChange={handleSvgChange} />
+          <MermaidDiagram source={source} theme={theme} zoom={zoomMode === 'custom' ? zoom / 100 : 1} zoomMode={zoomMode === 'fill' ? 'fill' : 'fit'} alignment={currentAlignment} order={order} className="diagram" onSvgChange={handleSvgChange} />
         </div>
         <div className="preview-footer"><span><b /> Auto-update enabled</span><span>{exportError || 'Mermaid 11'}</span></div>
       </section>

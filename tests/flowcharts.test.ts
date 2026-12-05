@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import mermaid from 'mermaid'
 import { flowchartDirection, isFlowchart, isTopDownFlowchart, renderMermaid } from '../src/mermaid/config'
 
@@ -27,6 +27,10 @@ beforeAll(() => {
     configurable: true,
     value() { return { x: 0, y: 0, width: (this.textContent?.length ?? 0) * 8, height: 20 } },
   })
+})
+
+beforeEach(() => {
+  mermaid.mermaidAPI.globalReset()
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: 'strict',

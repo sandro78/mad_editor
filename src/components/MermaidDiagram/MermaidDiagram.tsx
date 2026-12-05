@@ -7,13 +7,14 @@ type MermaidDiagramProps = {
   className?: string
   onSvgChange?: (svg: string) => void
   zoom?: number
+  zoomMode?: 'fit' | 'fill'
   alignment?: FlowAlignment
   order?: FlowOrder
 }
 
 type DiagramSize = { width: number; height: number }
 
-export function MermaidDiagram({ source, theme, className, onSvgChange, zoom = 1, alignment = 'center', order = 'auto' }: MermaidDiagramProps) {
+export function MermaidDiagram({ source, theme, className, onSvgChange, zoom = 1, zoomMode = 'fit', alignment = 'center', order = 'auto' }: MermaidDiagramProps) {
   const [svg, setSvg] = useState('')
   const [error, setError] = useState('')
   const [isRendering, setIsRendering] = useState(true)
@@ -58,10 +59,9 @@ export function MermaidDiagram({ source, theme, className, onSvgChange, zoom = 1
       if (!intrinsicWidth || !intrinsicHeight || !bounds.width || !bounds.height) return
 
       const padding = 72
-      const fitScale = Math.min(
-        Math.max(0.1, (bounds.width - padding) / intrinsicWidth),
-        Math.max(0.1, (bounds.height - padding) / intrinsicHeight),
-      ) * zoom
+      const availableWidth = Math.max(0.1, (bounds.width - padding) / intrinsicWidth)
+      const availableHeight = Math.max(0.1, (bounds.height - padding) / intrinsicHeight)
+      const fitScale = (zoomMode === 'fill' ? Math.max(availableWidth, availableHeight) : Math.min(availableWidth, availableHeight)) * zoom
       const nextSize = { width: intrinsicWidth * fitScale, height: intrinsicHeight * fitScale }
       setSize((current) => current && Math.abs(current.width - nextSize.width) < 1 && Math.abs(current.height - nextSize.height) < 1 ? current : nextSize)
     }
@@ -73,7 +73,7 @@ export function MermaidDiagram({ source, theme, className, onSvgChange, zoom = 1
       window.cancelAnimationFrame(frame)
       observer.disconnect()
     }
-  }, [svg, zoom])
+  }, [svg, zoom, zoomMode])
 
   if (error) return <div className="error-state"><div className="error-icon">!</div><h3>Unable to render diagram</h3><p>{error}</p></div>
 
