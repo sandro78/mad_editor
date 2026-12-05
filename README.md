@@ -6,6 +6,10 @@ There are many similar on market but only one from chatgpt.com generates well pr
 
 It combines a Monaco-based source editor with Mermaid rendering and a layout-normalization layer that improves complex flowcharts: rounded routes, left-anchored fan-outs, distinct merge ports, and better handling of nested clusters and cylinder nodes.
 
+## Make diagrams look great
+
+Read the [Diagram Styling Guide](docs/diagram-styling-guide.md) for practical Mermaid examples: reusable node palettes, highlighted paths, subgraphs, and visual hierarchy.
+
 Try latest buid of editor [here](https://sandro78.github.io/mad_editor/) or download sources, build as described below and publish in your own way or even use locally.
 
 ## Requirements
