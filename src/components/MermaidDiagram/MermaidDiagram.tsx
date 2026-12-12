@@ -34,6 +34,7 @@ export function MermaidDiagram({ source, theme, className, onSvgChange, zoom = 1
         setError('')
       } catch (reason) {
         if (id !== renderSequence.current) return
+        console.error('Unable to render Mermaid diagram:', reason)
         const message = reason instanceof Error ? reason.message.replace(/^Error: /, '') : 'Unable to render this diagram.'
         setError(message)
         onSvgChange?.('')

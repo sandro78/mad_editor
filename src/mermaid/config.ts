@@ -92,6 +92,10 @@ const darkThemeCss = `
 export function configureMermaid(theme: MermaidTheme, alignment: FlowAlignment = 'center', order: FlowOrder = 'auto') {
   mermaid.initialize({
     startOnLoad: false,
+    // Mermaid normally appends its large "Syntax error in text" SVG to
+    // document.body before rethrowing a parse error. Rendering is owned by
+    // MermaidDiagram, so leave error reporting to its catch handler instead.
+    suppressErrorRendering: true,
     theme,
     securityLevel: 'strict',
     fontFamily: 'Arial, Helvetica, sans-serif',

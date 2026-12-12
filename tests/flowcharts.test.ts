@@ -82,6 +82,12 @@ flowchart TD
     expect(isFlowchart('sequenceDiagram\n A->>B: hello')).toBe(false)
   })
 
+  it('does not append Mermaid\'s syntax-error illustration to the DOM', async () => {
+    await expect(renderMermaid('mermaid-invalid', 'flowchart TD\n  A -->')).rejects.toThrow()
+    expect(document.body.textContent).not.toContain('Syntax error in text')
+    expect(document.body.querySelector('#dmermaid-invalid')).toBeNull()
+  })
+
   it.each(fixtureFiles)('matches the approved SVG for flowcharts/%s', async (fixtureFile) => {
     const source = await readFile(join(fixturesDirectory, fixtureFile), 'utf8')
     const result = await mermaid.render(`mermaid-test-${fixtureFile.replace(/\W/g, '-')}`, source)
