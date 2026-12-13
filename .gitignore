@@ -4,3 +4,4 @@ storybook-static
 debug-storybook.log
 report
 confluence-plugin/src/main/resources/static/
+confluence-plugin/target

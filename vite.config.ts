@@ -16,6 +16,12 @@ export default defineConfig(({ mode }) => {
           'macro-browser': 'src/confluence/macroBrowser.ts',
         },
         output: {
+          // Confluence exposes Almond's global AMD `define`.  Some Mermaid
+          // dependencies are UMD bundles and otherwise detect it while they
+          // are evaluated from our ES modules, producing anonymous AMD module
+          // registrations (which Almond rejects).  Shadow it per chunk so
+          // those libraries take their normal browser/global branch instead.
+          banner: 'var define;',
           entryFileNames: '[name].js',
           chunkFileNames: 'chunks/[name]-[hash].js',
           assetFileNames: '[name][extname]',

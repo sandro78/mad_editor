@@ -4,6 +4,17 @@ declare const tinymce: any
 const macroName = 'mad-editor'
 const dialogId = 'mad-editor-confluence-dialog'
 const resourceBase = `${AJS.contextPath()}/download/resources/ru.sandro.mad-editor-confluence/`
+const encodedSourcePrefix = 'json:'
+
+function encodeSource(source: string) {
+  return encodedSourcePrefix + JSON.stringify(source)
+}
+
+function decodeSource(value: string) {
+  if (!value.startsWith(encodedSourcePrefix)) return value
+  const decoded = JSON.parse(value.slice(encodedSourcePrefix.length))
+  return typeof decoded === 'string' ? decoded : ''
+}
 
 function withEditor(ready: () => void) {
   if (window.MadEditorConfluence) return ready()
@@ -28,12 +39,18 @@ function openEditor(macro: { params?: Record<string, string>; body?: string } = 
   if (!dialog || !mount) return
 
   dialog.show()
+  const params = macro && macro.params ? macro.params : {}
+  const storedSource = typeof params.source === 'string'
+    ? params.source
+    : (macro && typeof macro.body === 'string' ? macro.body : '')
+  const savedSource = decodeSource(storedSource)
+
   window.MadEditorConfluence.open({
-    source: macro.body || '',
+    source: savedSource,
     onSave(source) {
       tinymce.confluence.macrobrowser.macroBrowserComplete({
         name: macroName,
-        params: macro.params || {},
+        params: { ...params, source: encodeSource(source) },
         body: source,
       })
       dialog.hide()

@@ -431,7 +431,37 @@ export default function App({ initialSource, onSave }: MadEditorProps) {
   const copySource = async () => {
     window.clearTimeout(copyTimerRef.current)
     try {
-      await navigator.clipboard.writeText(source)
+      let copied = false
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(source)
+          copied = true
+        } catch {
+          // Confluence can deny the modern Clipboard API even after a click.
+          // Fall back to the browser command below.
+        }
+      }
+      if (!copied) {
+        // The editor is served in an iframe. On HTTP Confluence the iframe is
+        // not focused, but the same-origin top document is, so use it for the
+        // legacy copy command.
+        let copyDocument = document
+        try {
+          copyDocument = window.top?.document ?? document
+        } catch {
+          // A cross-origin embed cannot expose its top document.
+        }
+        const textarea = copyDocument.createElement('textarea')
+        textarea.value = source
+        textarea.setAttribute('readonly', '')
+        textarea.style.cssText = 'position:fixed;opacity:0'
+        copyDocument.body.appendChild(textarea)
+        textarea.focus()
+        textarea.select()
+        copied = copyDocument.execCommand('copy')
+        textarea.remove()
+        if (!copied) throw new Error('The browser rejected the copy command.')
+      }
       setCopyStatus('copied')
     } catch {
       setCopyStatus('error')

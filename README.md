@@ -61,6 +61,10 @@ cd confluence-plugin && mvn package
 
 Upload the resulting JAR from `confluence-plugin/target/` through **Administration → Manage apps → Upload app**. The build deliberately keeps generated frontend files out of Git; run `npm run build:confluence` before every Maven package.
 
+### Macro Browser compatibility note
+
+In this Confluence 8.6 deployment, a `try`/`catch` block in `src/confluence/macroBrowser.ts` prevents the macro opener from loading, without a useful browser-console error. Keep this bootstrap script free of `try`/`catch`; let errors surface while debugging and use explicit guards instead. This is an observed integration constraint of the current plugin pipeline, not a general JavaScript limitation.
+
 ## Tests
 
 Enable the versioned pre-commit hook after cloning the repository:

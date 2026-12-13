@@ -520,6 +520,67 @@ h2 {
     height: 6px;
 }
 
+/* The Macro Browser gives an AUI dialog a fairly small default content area.
+   Keep the editor inside a near-viewport dialog instead of letting its 100vh
+   layout overflow the dialog body. */
+#mad-editor-confluence-dialog {
+    width: calc(100vw - 48px);
+    max-width: 1600px;
+    height: calc(100vh - 48px);
+    max-height: none;
+}
+
+#mad-editor-confluence-dialog .aui-dialog2-header {
+    min-height: 64px;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+#mad-editor-confluence-dialog .aui-dialog2-header-main {
+    margin: 0;
+}
+
+#mad-editor-confluence-dialog .mad-editor-dialog-actions {
+    display: flex;
+    gap: 4px;
+}
+
+#mad-editor-confluence-dialog .mad-editor-dialog-actions button {
+    min-width: 32px;
+    min-height: 32px;
+    padding: 0;
+    font-size: 21px;
+    line-height: 1;
+}
+
+#mad-editor-confluence-dialog .aui-dialog2-content {
+    height: calc(100% - 64px);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+#mad-editor-confluence-mount,
+#mad-editor-confluence-mount .app-shell {
+    height: 100% !important;
+    min-height: 0;
+}
+
+/* App normally uses viewport units. Inside Dialog2 that creates a second
+   viewport-height layout below the modal, visible as an unusable white slab. */
+#mad-editor-confluence-mount .workspace {
+    height: calc(100% - 72px) !important;
+}
+
+#mad-editor-confluence-dialog.mad-editor-confluence-dialog--fullscreen {
+    width: 100vw;
+    max-width: none;
+    height: 100vh;
+    margin: 0;
+}
+
 @media (max-width: 780px) {
     .panel-resizer { display: none; }
     .topbar {
