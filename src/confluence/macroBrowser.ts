@@ -25,6 +25,18 @@ function withEditor(ready: () => void) {
   document.head.appendChild(module)
 }
 
+function isolateDialogKeyboard(dialog: HTMLElement) {
+  // Confluence registers single-key shortcuts on the document. Let controls in
+  // the Macro Browser (notably Monaco) handle their own key events first, then
+  // stop the event before it can bubble to Confluence and trigger a shortcut.
+  // Do not preventDefault(): typing, Monaco shortcuts, and native form control
+  // behaviour must continue to work inside the dialog.
+  const stopConfluenceShortcut = (event: KeyboardEvent) => event.stopPropagation()
+  dialog.addEventListener('keydown', stopConfluenceShortcut)
+  dialog.addEventListener('keypress', stopConfluenceShortcut)
+  dialog.addEventListener('keyup', stopConfluenceShortcut)
+}
+
 function openEditor(macro: { params?: Record<string, string>; body?: string } = {}) {
   if (!window.MadEditorConfluence) return withEditor(() => openEditor(macro))
   if (!document.querySelector(`#${dialogId}`)) {
@@ -33,6 +45,8 @@ function openEditor(macro: { params?: Record<string, string>; body?: string } = 
         <header class="aui-dialog2-header"><h2 id="mad-editor-dialog-title" class="aui-dialog2-header-main">Mad Editor</h2></header>
         <div id="mad-editor-confluence-mount" class="aui-dialog2-content"></div>
       </section>`)
+    const dialogElement = document.querySelector<HTMLElement>(`#${dialogId}`)
+    if (dialogElement) isolateDialogKeyboard(dialogElement)
   }
   const dialog = AJS.dialog2(`#${dialogId}`)
   const mount = document.querySelector<HTMLElement>('#mad-editor-confluence-mount')

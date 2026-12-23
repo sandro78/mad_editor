@@ -1,5 +1,5 @@
 <atlassian-plugin key="ru.sandro.mad-editor-confluence" name="Mad Editor for Confluence" plugins-version="2">
-  <plugin-info><description>Mermaid editor and preview for Confluence.</description><version>0.1.40</version></plugin-info>
+  <plugin-info><description>Mermaid editor and preview for Confluence.</description><version>0.1.41</version></plugin-info>
 
   <resource type="i18n" name="i18n" location="i18n/mad-editor"/>
   <!-- ES modules are fetched explicitly by the small classic-script loaders. -->
