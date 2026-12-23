@@ -31,7 +31,12 @@ function isolateDialogKeyboard(dialog: HTMLElement) {
   // stop the event before it can bubble to Confluence and trigger a shortcut.
   // Do not preventDefault(): typing, Monaco shortcuts, and native form control
   // behaviour must continue to work inside the dialog.
-  const stopConfluenceShortcut = (event: KeyboardEvent) => event.stopPropagation()
+  const stopConfluenceShortcut = (event: KeyboardEvent) => {
+    // Esc is owned by Confluence's Macro Browser: it closes the editor without
+    // saving, so it must be allowed to bubble to Confluence.
+    if (event.key === 'Escape') return
+    event.stopPropagation()
+  }
   dialog.addEventListener('keydown', stopConfluenceShortcut)
   dialog.addEventListener('keypress', stopConfluenceShortcut)
   dialog.addEventListener('keyup', stopConfluenceShortcut)
