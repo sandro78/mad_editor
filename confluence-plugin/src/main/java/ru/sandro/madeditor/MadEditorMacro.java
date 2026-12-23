@@ -21,11 +21,21 @@ public class MadEditorMacro implements Macro {
         String source = parameters.get("source");
         if (source == null) {
             source = body == null ? "" : body;
-        } else if (source.startsWith(JSON_SOURCE_PREFIX)) {
-            source = decodeJsonString(source.substring(JSON_SOURCE_PREFIX.length()));
+        } else {
+            source = decodeParameter(source);
         }
         String encoded = Base64.getEncoder().encodeToString(source.getBytes(StandardCharsets.UTF_8));
-        return "<div class=\"mad-editor-macro\" data-mad-editor-source=\"" + encoded + "\"></div>";
+        String title = decodeParameter(parameters.get("title"));
+        // These values go into HTML attributes.  Whitelist them both for
+        // robust rendering of manually edited macros and to keep the markup
+        // safe before the React client reads it.
+        String alignment = enumValue(parameters.get("alignment"), "center", "left", "center", "right", "top", "bottom");
+        String order = enumValue(parameters.get("order"), "auto", "auto", "down", "up");
+        String encodedTitle = Base64.getEncoder().encodeToString(title.getBytes(StandardCharsets.UTF_8));
+        return "<div class=\"mad-editor-macro\" data-mad-editor-source=\"" + encoded
+            + "\" data-mad-editor-title=\"" + encodedTitle
+            + "\" data-mad-editor-alignment=\"" + alignment
+            + "\" data-mad-editor-order=\"" + order + "\"></div>";
     }
 
     @Override public BodyType getBodyType() { return BodyType.PLAIN_TEXT; }
@@ -65,5 +75,22 @@ public class MadEditorMacro implements Macro {
             }
         }
         return result.toString();
+    }
+
+    /** Reads a Macro Browser string parameter while accepting old plain values. */
+    private static String decodeParameter(String value) {
+        if (value == null) return "";
+        return value.startsWith(JSON_SOURCE_PREFIX)
+            ? decodeJsonString(value.substring(JSON_SOURCE_PREFIX.length()))
+            : value;
+    }
+
+    private static String enumValue(String value, String fallback, String... allowed) {
+        if (value != null) {
+            for (String candidate : allowed) {
+                if (candidate.equals(value)) return value;
+            }
+        }
+        return fallback;
     }
 }

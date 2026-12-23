@@ -1,19 +1,36 @@
 declare const AJS: any
 declare const tinymce: any
 
+// Confluence loads this file as a classic script, not as an ES module. Keep
+// the Macro Browser entrypoint dependency-free so Vite emits no `import`.
+type FlowAlignment = 'left' | 'center' | 'right' | 'top' | 'bottom'
+type FlowOrder = 'auto' | 'down' | 'up'
+type ConfluenceDiagramData = { source: string; title: string; alignment: FlowAlignment; order: FlowOrder }
+
 const macroName = 'mad-editor'
 const dialogId = 'mad-editor-confluence-dialog'
 const resourceBase = `${AJS.contextPath()}/download/resources/ru.sandro.mad-editor-confluence/`
 const encodedSourcePrefix = 'json:'
 
-function encodeSource(source: string) {
-  return encodedSourcePrefix + JSON.stringify(source)
+function encodeValue(value: string) {
+  return encodedSourcePrefix + JSON.stringify(value)
 }
 
 function decodeSource(value: string) {
   if (!value.startsWith(encodedSourcePrefix)) return value
   const decoded = JSON.parse(value.slice(encodedSourcePrefix.length))
   return typeof decoded === 'string' ? decoded : ''
+}
+
+function diagramData(source: string, title = '', alignment?: string, order?: string): ConfluenceDiagramData {
+  const storedAlignment = alignment || ''
+  const storedOrder = order || ''
+  return {
+    source,
+    title,
+    alignment: (['left', 'center', 'right', 'top', 'bottom'] as string[]).includes(storedAlignment) ? storedAlignment as FlowAlignment : 'center',
+    order: (['auto', 'down', 'up'] as string[]).includes(storedOrder) ? storedOrder as FlowOrder : 'auto',
+  }
 }
 
 function withEditor(ready: () => void) {
@@ -62,15 +79,20 @@ function openEditor(macro: { params?: Record<string, string>; body?: string } = 
   const storedSource = typeof params.source === 'string'
     ? params.source
     : (macro && typeof macro.body === 'string' ? macro.body : '')
-  const savedSource = decodeSource(storedSource)
+  const savedDiagram = diagramData(
+    decodeSource(storedSource),
+    typeof params.title === 'string' ? decodeSource(params.title) : '',
+    params.alignment,
+    params.order,
+  )
 
   window.MadEditorConfluence.open({
-    source: savedSource,
-    onSave(source) {
+    diagram: savedDiagram,
+    onSave(diagram: ConfluenceDiagramData) {
       tinymce.confluence.macrobrowser.macroBrowserComplete({
         name: macroName,
-        params: { ...params, source: encodeSource(source) },
-        body: source,
+        params: { ...params, source: encodeValue(diagram.source), title: encodeValue(diagram.title), alignment: diagram.alignment, order: diagram.order },
+        body: diagram.source,
       })
       dialog.hide()
     },

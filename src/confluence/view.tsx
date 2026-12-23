@@ -1,6 +1,7 @@
 import { createRoot } from 'react-dom/client'
 import { DiagramPreview } from '../components/DiagramPreview/DiagramPreview'
 import '../components/DiagramPreview/diagramPreview.css'
+import { diagramData } from './diagramData'
 
 function decodeSource(value: string) {
   try {
@@ -11,6 +12,11 @@ function decodeSource(value: string) {
 }
 
 document.querySelectorAll<HTMLElement>('[data-mad-editor-source]').forEach((element) => {
-  const source = decodeSource(element.dataset.madEditorSource ?? '')
-  createRoot(element).render(<DiagramPreview source={source} />)
+  const diagram = diagramData(
+    decodeSource(element.dataset.madEditorSource ?? ''),
+    decodeSource(element.dataset.madEditorTitle ?? ''),
+    element.dataset.madEditorAlignment,
+    element.dataset.madEditorOrder,
+  )
+  createRoot(element).render(<DiagramPreview source={diagram.source} title={diagram.title} alignment={diagram.alignment} order={diagram.order} />)
 })

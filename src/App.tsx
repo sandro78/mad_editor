@@ -10,6 +10,7 @@ import { cylinderSize, isCylinder } from './mermaid/elements/cylinders'
 import { edgeId, flowchartRelation } from './mermaid/elements/arrows'
 import { starterDiagram } from './diagram/templates'
 import { MermaidDiagram } from './components/MermaidDiagram/MermaidDiagram'
+import type { ConfluenceDiagramData } from './confluence/diagramData'
 import packageJson from '../package.json'
 
 globalThis.MonacoEnvironment = { getWorker: () => new EditorWorker() }
@@ -340,11 +341,15 @@ export function normalizeFanOut(svg: string) {
 export type MadEditorProps = {
   /** Initial macro body. When supplied, the host owns persistence. */
   initialSource?: string
+  /** Other saved macro properties. */
+  initialTitle?: string
+  initialAlignment?: FlowAlignment
+  initialOrder?: FlowOrder
   /** Called by an embedding host when the user explicitly saves. */
-  onSave?: (source: string) => void
+  onSave?: (diagram: ConfluenceDiagramData) => void
 }
 
-export default function App({ initialSource, onSave }: MadEditorProps) {
+export default function App({ initialSource, initialTitle = '', initialAlignment = 'center', initialOrder = 'auto', onSave }: MadEditorProps) {
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
   const copyTimerRef = useRef<number>()
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle')
@@ -352,8 +357,9 @@ export default function App({ initialSource, onSave }: MadEditorProps) {
   const [editorWidth, setEditorWidth] = useState(42)
   const [source, setSource] = useState(() => initialSource ?? localStorage.getItem('mermaid-source') ?? starterDiagram)
   const [theme, setTheme] = useState<MermaidTheme>('neutral')
-  const [alignment, setAlignment] = useState<FlowAlignment>('center')
-  const [order, setOrder] = useState<FlowOrder>('auto')
+  const [title, setTitle] = useState(initialTitle)
+  const [alignment, setAlignment] = useState<FlowAlignment>(initialAlignment)
+  const [order, setOrder] = useState<FlowOrder>(initialOrder)
   const [zoom, setZoom] = useState(115)
   const [zoomInput, setZoomInput] = useState('115')
   const [zoomMode, setZoomMode] = useState<'custom' | 'fit' | 'fill'>('custom')
@@ -428,6 +434,13 @@ export default function App({ initialSource, onSave }: MadEditorProps) {
   }
 
   const exportSource = useCallback(() => download('diagram.mmd', source, 'text/plain;charset=utf-8'), [source])
+  const saveDiagram = () => {
+    if (!onSave) return
+    const nextTitle = window.prompt('Diagram title (optional)', title)
+    if (nextTitle === null) return
+    setTitle(nextTitle)
+    onSave({ source, title: nextTitle, alignment, order })
+  }
   const copySource = async () => {
     window.clearTimeout(copyTimerRef.current)
     try {
@@ -505,7 +518,7 @@ export default function App({ initialSource, onSave }: MadEditorProps) {
     <header className="topbar">
       <div className="brand"><span className="brand-mark">M</span><span>Mad Editor</span><span className="badge">v{packageJson.version}</span></div>
       <div className="top-actions">
-        {onSave && <button className="primary-button" onClick={() => onSave(source)}>Save diagram</button>}
+        {onSave && <button className="primary-button" onClick={saveDiagram}>Save diagram</button>}
         <button className="primary-button" onClick={exportPng} disabled={!svg}>Download PNG ↓</button>
       </div>
     </header>

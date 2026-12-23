@@ -119,16 +119,28 @@ export function configureMermaid(theme: MermaidTheme, alignment: FlowAlignment =
   })
 }
 
-export async function renderMermaid(id: string, source: string, theme: MermaidTheme, alignment: FlowAlignment = 'center', order: FlowOrder = 'auto') {
-  const direction = flowchartDirection(source)
-  const applicable = alignment === 'center' || (direction === 'vertical' && (alignment === 'left' || alignment === 'right'))
-    || (direction === 'horizontal' && (alignment === 'top' || alignment === 'bottom'))
-  configureMermaid(theme, applicable ? alignment : 'center', isFlowchart(source) ? order : 'auto')
-  // Mermaid's per-document themeCSS replaces the configured themeCSS.
-  // Add our presentation rules to that directive so both remain available.
-  const presentationCss = theme === 'dark' ? darkThemeCss : documentThemeCss
-  const renderSource = source.replace(/(\b['"]?themeCSS['"]?\s*:\s*)(['"])([\s\S]*?)\2/, (_match, prefix: string, quote: string, css: string) =>
-    `${prefix}${quote}${css} ${presentationCss.replace(/\s+/g, ' ').replace(/'/g, "\\'")}${quote}`)
-  const result = await mermaid.render(id, renderSource)
+// Mermaid keeps configuration in a process-global singleton. Preview cards
+// mount together on a Confluence page, so configuring and rendering them in
+// parallel lets one card's alignment/order leak into another one.
+let renderQueue: Promise<void> = Promise.resolve()
+
+export function renderMermaid(id: string, source: string, theme: MermaidTheme, alignment: FlowAlignment = 'center', order: FlowOrder = 'auto') {
+  const render = async () => {
+    const direction = flowchartDirection(source)
+    const applicable = alignment === 'center' || (direction === 'vertical' && (alignment === 'left' || alignment === 'right'))
+      || (direction === 'horizontal' && (alignment === 'top' || alignment === 'bottom'))
+    configureMermaid(theme, applicable ? alignment : 'center', isFlowchart(source) ? order : 'auto')
+    // Mermaid's per-document themeCSS replaces the configured themeCSS.
+    // Add our presentation rules to that directive so both remain available.
+    const presentationCss = theme === 'dark' ? darkThemeCss : documentThemeCss
+    const renderSource = source.replace(/(\b['"]?themeCSS['"]?\s*:\s*)(['"])([\s\S]*?)\2/, (_match, prefix: string, quote: string, css: string) =>
+      `${prefix}${quote}${css} ${presentationCss.replace(/\s+/g, ' ').replace(/'/g, "\\'")}${quote}`)
+    return mermaid.render(id, renderSource)
+  }
+
+  const result = renderQueue.then(render, render)
+  // Keep the queue live after a malformed diagram fails to render; that error
+  // still reaches the owning MermaidDiagram through `result`.
+  renderQueue = result.then(() => undefined, () => undefined)
   return result
 }

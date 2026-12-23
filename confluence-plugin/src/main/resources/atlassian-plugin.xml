@@ -1,5 +1,5 @@
 <atlassian-plugin key="ru.sandro.mad-editor-confluence" name="Mad Editor for Confluence" plugins-version="2">
-  <plugin-info><description>Mermaid editor and preview for Confluence.</description><version>0.1.42</version></plugin-info>
+  <plugin-info><description>Mermaid editor and preview for Confluence.</description><version>0.1.47</version></plugin-info>
 
   <resource type="i18n" name="i18n" location="i18n/mad-editor"/>
   <!-- ES modules are fetched explicitly by the small classic-script loaders. -->
@@ -9,7 +9,7 @@
   <resource type="download" name="assets/" location="static/assets/"/>
   <xhtml-macro key="mad-editor" name="mad-editor" class="ru.sandro.madeditor.MadEditorMacro" body-type="plain-text" output-type="block">
     <category name="visuals"/>
-    <parameters><parameter name="source" type="string"/></parameters>
+    <parameters><parameter name="source" type="string"/><parameter name="title" type="string"/><parameter name="alignment" type="string"/><parameter name="order" type="string"/></parameters>
   </xhtml-macro>
 
   <web-resource key="mad-editor-view" name="Mad Editor preview">
