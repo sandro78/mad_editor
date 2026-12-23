@@ -14,6 +14,12 @@ type MermaidDiagramProps = {
 
 type DiagramSize = { width: number; height: number }
 
+// Mermaid renders through temporary nodes attached to document.body and uses
+// the supplied id to find and remove them.  A render counter local to a React
+// component is therefore insufficient when a Confluence page has several
+// macros: every instance would otherwise begin with `mermaid-diagram-1`.
+let nextDiagramInstanceId = 0
+
 export function MermaidDiagram({ source, theme, className, onSvgChange, zoom = 1, zoomMode = 'fit', alignment = 'center', order = 'auto' }: MermaidDiagramProps) {
   const [svg, setSvg] = useState('')
   const [error, setError] = useState('')
@@ -21,13 +27,14 @@ export function MermaidDiagram({ source, theme, className, onSvgChange, zoom = 1
   const [size, setSize] = useState<DiagramSize>()
   const containerRef = useRef<HTMLDivElement>(null)
   const renderSequence = useRef(0)
+  const [instanceId] = useState(() => ++nextDiagramInstanceId)
 
   useEffect(() => {
     const id = ++renderSequence.current
     const timeout = window.setTimeout(async () => {
       setIsRendering(true)
       try {
-        const result = await renderMermaid(`mermaid-diagram-${id}`, source, theme, alignment, order)
+        const result = await renderMermaid(`mermaid-diagram-${instanceId}-${id}`, source, theme, alignment, order)
         if (id !== renderSequence.current) return
         setSvg(result.svg)
         onSvgChange?.(result.svg)
