@@ -1,6 +1,21 @@
 .diagram-preview { min-height: 100vh; padding: 32px; color: #1d2638; background: #f8fafc; }
 .diagram-preview__title { margin: 0 0 24px; font: 700 20px/1.3 Manrope, Arial, sans-serif; }
 .diagram-preview__canvas { display: grid; place-items: center; min-height: calc(100vh - 112px); overflow: auto; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #fff; background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 20px 20px; }
+.diagram-preview__open { width: 100%; padding: 0; color: inherit; cursor: url('./preview-cursor.svg?no-inline') 16 16, crosshair; }
+.diagram-preview__open * { cursor: inherit; }
+.diagram-preview__open:focus-visible { outline: 3px solid #4c9aff; outline-offset: 3px; }
 .diagram-preview__svg { transition: width .18s ease, height .18s ease; }
 .diagram-preview__svg svg { display: block; width: 100%; height: 100%; max-width: none !important; overflow: visible; filter: drop-shadow(0 12px 20px #33415518); }
 .diagram-preview__error { margin: 0; padding: 20px; color: #9e4455; white-space: pre-wrap; background: #fff5f6; border: 1px solid #d89aa7; border-radius: 12px; }
+.diagram-preview__modal { position: fixed; z-index: 10000; inset: 0; display: grid; place-items: center; padding: 32px; background: #09101ae0; }
+.diagram-preview__dialog { display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden; border-radius: 12px; background: #fff; box-shadow: 0 24px 80px #0008; }
+.diagram-preview__toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 10px 12px 10px 16px; border-bottom: 1px solid #dfe1e6; background: #f7f8fa; }
+.diagram-preview__zoom, .diagram-preview__actions { display: flex; align-items: center; gap: 6px; }
+.diagram-preview__toolbar button { min-width: 32px; height: 32px; padding: 0 10px; border: 1px solid #b7bac0; border-radius: 4px; color: #172b4d; background: #fff; font: 600 13px/1 Arial, sans-serif; cursor: pointer; }
+.diagram-preview__toolbar button:hover:not(:disabled) { background: #ebecf0; }
+.diagram-preview__toolbar button:disabled { opacity: .55; cursor: default; }
+.diagram-preview__zoom output { min-width: 48px; color: #42526e; font: 600 13px/1 Arial, sans-serif; text-align: center; }
+.diagram-preview__toolbar .diagram-preview__close { min-width: 32px; padding: 0; border: 0; background: transparent; font-size: 26px; font-weight: 400; }
+.diagram-preview__viewport { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: auto; padding: 36px; background-color: #fff; background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 20px 20px; }
+.diagram-preview__export-error { margin: 0; padding: 10px 16px; color: #ae2e24; background: #ffebe6; font: 13px/1.4 Arial, sans-serif; }
+@media (max-width: 600px) { .diagram-preview { padding: 16px; } .diagram-preview__modal { padding: 12px; } .diagram-preview__dialog { height: 100%; } .diagram-preview__viewport { padding: 20px; } }
