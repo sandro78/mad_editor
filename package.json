@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:confluence": "tsc -b && vite build --mode confluence",
+    "build:confluence": "tsc -b && vite build --mode confluence && vite build --mode confluence-preview",
     "preview": "vite preview",
     "test": "vitest run",
     "storybook": "storybook dev",

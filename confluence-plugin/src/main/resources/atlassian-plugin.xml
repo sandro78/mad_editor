@@ -1,10 +1,14 @@
 <atlassian-plugin key="ru.sandro.mad-editor-confluence" name="Mad Editor for Confluence" plugins-version="2">
-  <plugin-info><description>Mermaid editor and preview for Confluence.</description><version>0.1.52</version></plugin-info>
+  <plugin-info><description>Mermaid editor and preview for Confluence.</description><version>0.1.58</version></plugin-info>
 
   <resource type="i18n" name="i18n" location="i18n/mad-editor"/>
   <!-- ES modules are fetched explicitly by the small classic-script loaders. -->
   <resource type="download" name="view.js" location="static/view.js"/>
   <resource type="download" name="editor.js" location="static/editor.js"/>
+  <resource type="download" name="editor-placeholder.js" location="static/editor-placeholder.js"/>
+  <resource type="download" name="editor-placeholder.html" location="static/editor-placeholder.html"/>
+  <resource type="download" name="editor-placeholder.css" location="static/editor-placeholder.css"/>
+  <resource type="download" name="editor-preview-host.js" location="static/editor-preview-host.js"/>
   <resource type="download" name="chunks/" location="static/chunks/"/>
   <resource type="download" name="assets/" location="static/assets/"/>
   <xhtml-macro key="mad-editor" name="mad-editor" class="ru.sandro.madeditor.MadEditorMacro" body-type="plain-text" output-type="block">
@@ -25,6 +29,11 @@
     <resource type="download" name="macro-browser.js" location="static/macro-browser.js"/>
     <resource type="download" name="assets/" location="static/assets/"/>
     <context>macro-browser</context>
+  </web-resource>
+  <web-resource key="mad-editor-editor-preview" name="Mad Editor editor preview">
+    <dependency>confluence.editor.actions:editor-macro-browser</dependency>
+    <resource type="download" name="editor-preview-loader.js" location="loader/editor-preview-loader.js"/>
+    <context>editor</context>
   </web-resource>
 
 </atlassian-plugin>
