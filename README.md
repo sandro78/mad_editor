@@ -59,7 +59,7 @@ npm run build:confluence
 cd confluence-plugin && mvn package
 ```
 
-Upload the resulting JAR from `confluence-plugin/target/` through **Administration → Manage apps → Upload app**. The build deliberately keeps generated frontend files out of Git; run `npm run build:confluence` before every Maven package.
+Upload the resulting JAR from `confluence-plugin/target/` through **Administration → Manage apps → Upload app**. The build deliberately keeps generated frontend files out of Git; run `npm run build:confluence` before every Maven package. This command also synchronizes the plugin versions from `package.json` into `pom.xml` and `atlassian-plugin.xml`.
 
 ### Macro Browser compatibility note
 

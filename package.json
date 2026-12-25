@@ -1,11 +1,12 @@
 {
   "name": "mad-editor",
   "private": true,
-  "version": "0.2.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "prebuild:confluence": "node scripts/sync-version.js",
     "build:confluence": "tsc -b && vite build --mode confluence && vite build --mode confluence-preview",
     "preview": "vite preview",
     "test": "vitest run",
