@@ -49,8 +49,12 @@ export function DiagramPreview({ source, title, theme = 'neutral', alignment = '
   const [zoom, setZoom] = useState(1)
   const [svg, setSvg] = useState('')
   const [exportError, setExportError] = useState('')
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle')
   const openButtonRef = useRef<HTMLButtonElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
+  const copyTimerRef = useRef<number>()
+
+  useEffect(() => () => window.clearTimeout(copyTimerRef.current), [])
 
   useEffect(() => {
     if (!isOpen) return
@@ -69,6 +73,38 @@ export function DiagramPreview({ source, title, theme = 'neutral', alignment = '
   }, [isOpen])
 
   const close = () => setIsOpen(false)
+  const copySource = async () => {
+    window.clearTimeout(copyTimerRef.current)
+    try {
+      let copied = false
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(source)
+          copied = true
+        } catch {
+          // Clipboard API may be unavailable on HTTP Confluence instances.
+        }
+      }
+      if (!copied) {
+        const textarea = document.createElement('textarea')
+        textarea.value = source
+        textarea.setAttribute('readonly', '')
+        textarea.style.cssText = 'position:fixed;opacity:0'
+        document.body.appendChild(textarea)
+        textarea.select()
+        try {
+          copied = document.execCommand('copy')
+        } finally {
+          textarea.remove()
+        }
+        if (!copied) throw new Error('Copy failed')
+      }
+      setCopyStatus('copied')
+    } catch {
+      setCopyStatus('error')
+    }
+    copyTimerRef.current = window.setTimeout(() => setCopyStatus('idle'), 2500)
+  }
   const exportPng = async () => {
     if (!svg) return
     setExportError('')
@@ -94,6 +130,8 @@ export function DiagramPreview({ source, title, theme = 'neutral', alignment = '
             <button type="button" onClick={() => setZoom((value) => Math.min(4, value + .25))} aria-label="Zoom in">+</button>
           </div>
           <div className="diagram-preview__actions">
+            <button type="button" onClick={copySource} aria-live="polite">{copyStatus === 'copied' ? 'Copied!' : copyStatus === 'error' ? 'Copy failed' : 'Copy source'}</button>
+            <button type="button" onClick={() => download('diagram.mmd', source, 'text/plain;charset=utf-8')}>Download .mmd</button>
             <button type="button" onClick={exportPng} disabled={!svg}>Download PNG</button>
             <button ref={closeButtonRef} type="button" className="diagram-preview__close" onClick={close} aria-label="Close preview">×</button>
           </div>
