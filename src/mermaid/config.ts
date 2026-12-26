@@ -1,27 +1,18 @@
 import mermaid from 'mermaid'
 import elkLayouts from '@mermaid-js/layout-elk'
 
-type AmdWindow = Window & typeof globalThis & { define?: unknown }
-
-async function withoutAmdDefine<T>(load: () => Promise<T>) {
-  const browserWindow = window as AmdWindow
-  const amdDefine = browserWindow.define
-  try {
-    browserWindow.define = undefined
-    return await load()
-  } finally {
-    browserWindow.define = amdDefine
-  }
-}
-
-// ELK ships as a UMD bundle. Monaco's CDN loader publishes a global AMD
-// `define`, which makes ELK register an anonymous AMD module in Monaco's
-// loader. Hide that global both while ELK is loaded and while the algorithm
-// performs lazy imports.
+// ELK ships as a UMD bundle. The Confluence build shadows AMD's `define` in
+// every generated ES-module chunk (see vite.config.ts), so ELK takes its
+// browser/global branch without touching Confluence's global AMD loader.
+//
+// Do not temporarily overwrite window.define here.  ELK loads and renders
+// asynchronously, and Confluence may resolve its own AMD modules during that
+// interval.  Hiding the loader globally causes an intermittent bootstrap
+// failure and can leave the editor page blank.
 const elkLayoutsWithoutAmdConflict = elkLayouts.map((layout) => ({
   ...layout,
   loader: async () => {
-    const algorithm = await withoutAmdDefine(() => layout.loader())
+    const algorithm = await layout.loader()
     return {
       ...algorithm,
       render: async (...args: Parameters<typeof algorithm.render>) => {
@@ -36,7 +27,7 @@ const elkLayoutsWithoutAmdConflict = elkLayouts.map((layout) => ({
             node.cssClasses = `${node.cssClasses ?? ''} compact-decision`
           }
         }
-        return withoutAmdDefine(() => algorithm.render(...args))
+        return algorithm.render(...args)
       },
     }
   },
