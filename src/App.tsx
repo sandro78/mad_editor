@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import Editor, { loader } from '@monaco-editor/react'
 import * as monaco from 'monaco-editor/editor/editor.api.js'
 import './mermaid/editorLanguage'
@@ -352,6 +352,7 @@ export type MadEditorProps = {
 export default function App({ initialSource, initialTitle = '', initialAlignment = 'center', initialOrder = 'auto', onSave }: MadEditorProps) {
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
   const copyTimerRef = useRef<number>()
+  const uploadInputRef = useRef<HTMLInputElement>(null)
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle')
   const [history, setHistory] = useState({ undo: false, redo: false })
   const [editorWidth, setEditorWidth] = useState(42)
@@ -434,6 +435,20 @@ export default function App({ initialSource, initialTitle = '', initialAlignment
   }
 
   const exportSource = useCallback(() => download('diagram.mmd', source, 'text/plain;charset=utf-8'), [source])
+  const uploadSource = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0]
+    // Clear the control immediately, so selecting the same file again also
+    // triggers a change event.
+    event.target.value = ''
+    if (!file) return
+
+    try {
+      setSource(await file.text())
+      editorRef.current?.focus()
+    } catch {
+      window.alert(`Unable to read “${file.name}”. Please choose a text .mmd file.`)
+    }
+  }
   const saveDiagram = () => {
     if (!onSave) return
     const nextTitle = window.prompt('Diagram title (optional)', title)
@@ -530,6 +545,8 @@ export default function App({ initialSource, initialTitle = '', initialAlignment
           <div className="editor-actions" role="toolbar" aria-label="Source actions">
             <div className="editor-actions__group">
               <button type="button" className={`copy-source copy-source--${copyStatus}`} onClick={copySource}><span aria-live="polite">{copyStatus === 'copied' ? '✓ Copied' : copyStatus === 'error' ? 'Copy failed' : 'Copy source'}</span></button>
+              <input ref={uploadInputRef} className="source-upload-input" type="file" accept=".mmd,.mermaid,stext/plain" aria-label="Upload Mermaid source file" onChange={uploadSource} />
+              <button type="button" onClick={() => uploadInputRef.current?.click()}>Upload .mmd</button>
               <button type="button" onClick={exportSource}>Download .mmd</button>
             </div>
             <div className="editor-actions__group">

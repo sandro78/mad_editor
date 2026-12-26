@@ -4,7 +4,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>ru.sandro</groupId>
   <artifactId>mad-editor-confluence</artifactId>
-  <version>1.0.1</version>
+  <version>1.0.2</version>
   <packaging>atlassian-plugin</packaging>
 
   <properties>

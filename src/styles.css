@@ -207,6 +207,8 @@ h2 {
 
 .editor-actions__group { display: flex; flex: none; gap: 7px; }
 
+.source-upload-input { display: none; }
+
 .editor-actions button {
     flex: none;
     display: grid;

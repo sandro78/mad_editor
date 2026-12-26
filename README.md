@@ -48,7 +48,9 @@ npm run build
 
 The static production bundle is written to `dist/`. You can put this static to any desired web server or open it locally in browser through file:///...
 
-## Confluence Data Center 8.6 plugin
+## Confluence plugin
+
+*Was tested at 8.6.0 and 9.2.21 Confluence setups*
 
 `confluence-plugin/` contains a P2 plugin which contributes the **Mad Editor diagram** macro. The macro body is Mermaid source: published pages mount the lightweight preview, while adding or editing the macro opens the full Monaco editor in Confluence's Macro Browser.
 
